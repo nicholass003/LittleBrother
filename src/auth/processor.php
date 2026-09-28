@@ -38,6 +38,8 @@ use pocketmine\player\PlayerInfo;
 use pocketmine\player\XboxLivePlayerInfo;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\LittleBrother;
 use function base64_decode;
 use function chr;
 use function gettype;
@@ -154,6 +156,9 @@ final class LoginProcessor{
 			new ClientData()
 		);
 
+		$gameVersion = (string) ($clientClaims["GameVersion"] ?? "");
+		$minecraftVersion = MinecraftVersionNetwork::tryFrom($gameVersion);
+
 		try{
 			$skin = $session->getTypeConverter()
 				->getSkinAdapter()
@@ -189,7 +194,8 @@ final class LoginProcessor{
 			$clientClaims,
 			$authenticated,
 			$authRequired,
-			$clientPublicKey
+			$clientPublicKey,
+			$minecraftVersion
 		);
 	}
 
@@ -214,6 +220,14 @@ final class LoginProcessor{
 			null,
 			$result->clientPublicKey
 		);
+
+		if($result->minecraftVersion !== null){
+			$plugin = LittleBrother::getInstance();
+			$protocol = $plugin->getProtocolStorage()->getProtocol($session);
+			if($protocol !== null){
+				$plugin->getProtocolStorage()->set($session, $protocol, $result->minecraftVersion);
+			}
+		}
 	}
 
 	private static function createMapper() : \JsonMapper{

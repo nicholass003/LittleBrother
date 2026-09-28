@@ -42,6 +42,7 @@ use Nicholass003\Axiom\Packet\PacketIds;
 use Nicholass003\Axiom\Packet\UpdateBlockPacket;
 use Nicholass003\Axiom\Packet\UpdateBlockSyncedPacket;
 use Nicholass003\Axiom\Packet\UpdateSubChunkBlocksPacket;
+use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddActorTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddItemActorTranslationHandler;
@@ -109,8 +110,8 @@ final class PacketTranslator{
 		$this->packetHandlers[LevelChunkPacket::ID] = new LevelChunkRuntimeHandler($chunkTranslator);
 	}
 
-	public function translateInbound(int $protocol, string $payload) : ?string{
-		$builderSource = Axiom::for($protocol);
+	public function translateInbound(int $protocol, string $payload, ?MinecraftVersionNetwork $mc = null) : ?string{
+		$builderSource = Axiom::for($protocol, $mc);
 		$builderTarget = Axiom::for(ProtocolInfo::CURRENT_PROTOCOL);
 
 		$payloadLength = strlen($payload);
@@ -197,9 +198,9 @@ final class PacketTranslator{
 		}
 	}
 
-	public function translateOutbound(int $protocol, string $payload) : ?string{
+	public function translateOutbound(int $protocol, string $payload, ?MinecraftVersionNetwork $mc = null) : ?string{
 		$builderSource = Axiom::for(ProtocolInfo::CURRENT_PROTOCOL);
-		$builderTarget = Axiom::for($protocol);
+		$builderTarget = Axiom::for($protocol, $mc);
 
 		$payloadLength = strlen($payload);
 

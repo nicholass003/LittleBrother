@@ -71,7 +71,8 @@ class PacketSender implements PacketSenderInterface{
 
 		if($cipher !== null && !$this->injected){
 			Debugger::log("PacketSender::send - Injecting encryption interceptor");
-			EncryptionInjector::inject($this->session, $this->translator, $this->protocol);
+			$mc = LittleBrother::getInstance()->getProtocolStorage()->getMinecraftVersion($this->session);
+			EncryptionInjector::inject($this->session, $this->translator, $this->protocol, $mc);
 			$this->injected = true;
 		}
 
