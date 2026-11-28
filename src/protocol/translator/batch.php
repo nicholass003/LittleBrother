@@ -124,7 +124,7 @@ class PacketBatchTranslator{
 					Debugger::log("Packet size after: " . strlen($buffer), $packetId === ProtocolInfo::PLAYER_AUTH_INPUT_PACKET || $packetId === ProtocolInfo::LEVEL_CHUNK_PACKET);
 				}
 
-				$packets[] = $buffer;
+				$packets[] = $buffer; //TODO: Handle null packets (e.g., if a packet is dropped or not translated)
 			}
 
 		}catch(\Throwable $e){
