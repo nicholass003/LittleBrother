@@ -45,7 +45,7 @@ use function json_decode;
 class LittleBrother extends PluginBase{
 	use SingletonTrait;
 
-	public const IS_DEVELOPMENT = false;
+	public const IS_DEVELOPMENT = true;
 
 	private ProtocolStorage $protocolStorage;
 	private PacketTranslator $translator;
