@@ -26,6 +26,7 @@ namespace Nicholass003\LittleBrother\Protocol;
 
 final class ProtocolVersion{
 	public const SUPPORTED_PROTOCOLS = [
+		self::BE_1_26_60,
 		self::BE_1_26_50,
 		self::BE_1_26_45,
 		self::BE_1_26_40,
