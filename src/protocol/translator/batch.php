@@ -62,7 +62,7 @@ class PacketBatchTranslator{
 		$compressed = substr($payload, 1);
 
 		try{
-			if($compressionId === CompressionAlgorithm::ZLIB){
+			if($compressionId === CompressionAlgorithm::ZLIB->value){
 				$decompressed = $this->compressor->decompress($compressed);
 			}else{
 				$decompressed = $compressed;
@@ -75,7 +75,7 @@ class PacketBatchTranslator{
 		$translated = $this->translateBatch($protocol, $decompressed, $inbound, $mc);
 
 		try{
-			if($compressionId === CompressionAlgorithm::ZLIB){
+			if($compressionId === CompressionAlgorithm::ZLIB->value){
 				$recompressed = $this->compressor->compress($translated);
 			}else{
 				$recompressed = $translated;
