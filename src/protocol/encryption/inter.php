@@ -26,6 +26,7 @@ namespace Nicholass003\LittleBrother\Protocol\Encryption;
 
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
+use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use pocketmine\network\mcpe\encryption\EncryptionContext;
 use pocketmine\network\mcpe\NetworkSession;
 use function ord;
@@ -36,14 +37,17 @@ class InterceptEncryptionContext extends EncryptionContext{
 
 	private PacketBatchTranslator $translator;
 	private int $protocol;
+	private ?MinecraftVersionNetwork $mc;
 
 	public function __construct(
 		EncryptionContext $original,
 		PacketBatchTranslator $translator,
-		int $protocol
+		int $protocol,
+		?MinecraftVersionNetwork $mc
 	){
 		$this->translator = $translator;
 		$this->protocol = $protocol;
+		$this->mc = $mc;
 
 		$ref = new \ReflectionClass(EncryptionContext::class);
 
@@ -67,7 +71,7 @@ class InterceptEncryptionContext extends EncryptionContext{
 
 		Debugger::log("After decrypt: " . strlen($plaintext) . " bytes, first byte: " . (isset($plaintext[0]) ? ord($plaintext[0]) : 'none'));
 
-		$translated = $this->translator->translate($this->protocol, $plaintext, true);
+		$translated = $this->translator->translate($this->protocol, $plaintext, true, $this->mc);
 
 		Debugger::log("After translate: " . strlen($translated) . " bytes");
 		return $translated;
@@ -76,7 +80,7 @@ class InterceptEncryptionContext extends EncryptionContext{
 	public function encrypt(string $payload) : string{
 		Debugger::log("ENCRYPT INTERCEPT - Before translate: " . strlen($payload) . " bytes");
 
-		$translated = $this->translator->translate($this->protocol, $payload);
+		$translated = $this->translator->translate($this->protocol, $payload, false, $this->mc);
 
 		Debugger::log("After translate: " . strlen($translated) . " bytes");
 
@@ -92,7 +96,7 @@ class EncryptionInjector{
 	/** @var array<int, bool> */
 	private static array $injected = [];
 
-	public static function inject(NetworkSession $session, PacketBatchTranslator $translator, int $protocol) : void{
+	public static function inject(NetworkSession $session, PacketBatchTranslator $translator, int $protocol, ?MinecraftVersionNetwork $mc) : void{
 		$sessionId = spl_object_id($session);
 
 		if(isset(self::$injected[$sessionId])){
@@ -117,7 +121,8 @@ class EncryptionInjector{
 		$intercept = new InterceptEncryptionContext(
 			$cipher,
 			$translator,
-			$protocol
+			$protocol,
+			$mc
 		);
 
 		$cipherProp->setValue($session, $intercept);

@@ -55,5 +55,6 @@ class ItemRegistryTranslationHandler implements RuntimePacketHandler{
 				$entry->componentNbt
 			);
 		}
+		$packet->entries = $entries;
 	}
 }

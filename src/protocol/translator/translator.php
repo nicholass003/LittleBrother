@@ -42,6 +42,7 @@ use Nicholass003\Axiom\Packet\PacketIds;
 use Nicholass003\Axiom\Packet\UpdateBlockPacket;
 use Nicholass003\Axiom\Packet\UpdateBlockSyncedPacket;
 use Nicholass003\Axiom\Packet\UpdateSubChunkBlocksPacket;
+use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddActorTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddItemActorTranslationHandler;
@@ -78,6 +79,9 @@ final class PacketTranslator{
 	/** @var array<int, RuntimePacketHandler> */
 	private array $packetHandlers = [];
 
+	/** @var array<string, true> */
+	private array $loggedDrops = [];
+
 	public function __construct(
 		private LittleBrother $plugin
 	){
@@ -109,8 +113,8 @@ final class PacketTranslator{
 		$this->packetHandlers[LevelChunkPacket::ID] = new LevelChunkRuntimeHandler($chunkTranslator);
 	}
 
-	public function translateInbound(int $protocol, string $payload) : ?string{
-		$builderSource = Axiom::for($protocol);
+	public function translateInbound(int $protocol, string $payload, ?MinecraftVersionNetwork $mc = null) : ?string{
+		$builderSource = Axiom::for($protocol, $mc);
 		$builderTarget = Axiom::for(ProtocolInfo::CURRENT_PROTOCOL);
 
 		$payloadLength = strlen($payload);
@@ -129,10 +133,11 @@ final class PacketTranslator{
 		}
 
 		$packetId = $header & DataPacket::PID_MASK;
+		$quiet = $this->isNoisy($packetId);
 
-		Debugger::debug("[STRICT][INBOUND] Packet ID: {$packetId}", ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-		Debugger::debug("[STRICT][INBOUND] Packet name: " . $this->getPacketName($packetId), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-		Debugger::debug("[STRICT][INBOUND] Remaining bytes before decode: " . $reader->getUnreadLength(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+		Debugger::debug("[STRICT][INBOUND] Packet ID: {$packetId}", ignore: $quiet);
+		Debugger::debug("[STRICT][INBOUND] Packet name: " . $this->getPacketName($packetId), ignore: $quiet);
+		Debugger::debug("[STRICT][INBOUND] Remaining bytes before decode: " . $reader->getUnreadLength(), ignore: $quiet);
 
 		if($this->shouldBypass($packetId)){
 			$this->logPacket("IN ", $protocol, $packetId, "bypassed");
@@ -141,44 +146,52 @@ final class PacketTranslator{
 
 		$this->logPacket("IN ", $protocol, $packetId, "translating...");
 
-		try{
-			$codecSource = $builderSource->get($packetId);
+		$codecSource = $builderSource->get($packetId);
+		if($codecSource === null){
+			$this->dropUnsupported("IN", $protocol, $packetId, "no codec in client protocol {$protocol}");
+			return null;
+		}
 
-			Debugger::debug("[STRICT][INBOUND] Codec source: " . get_debug_type($codecSource), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+		$codecTarget = $builderTarget->get($packetId);
+		if($codecTarget === null){
+			$this->dropUnsupported("IN", $protocol, $packetId, "no codec in server protocol " . ProtocolInfo::CURRENT_PROTOCOL);
+			return null;
+		}
+
+		try{
+			Debugger::debug("[STRICT][INBOUND] Codec source: " . get_debug_type($codecSource), ignore: $quiet);
 
 			$packet = $codecSource->decode($reader, $builderSource->getCodecType());
 
-			Debugger::debug("[STRICT][INBOUND] Decode success: " . get_debug_type($packet), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::debug("[STRICT][INBOUND] Remaining bytes after decode: " . $reader->getUnreadLength(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+			Debugger::debug("[STRICT][INBOUND] Decode success: " . get_debug_type($packet), ignore: $quiet);
+			Debugger::debug("[STRICT][INBOUND] Remaining bytes after decode: " . $reader->getUnreadLength(), ignore: $quiet);
 
 			if($reader->getUnreadLength() > 0){
-				Debugger::debug(TextFormat::YELLOW . "[STRICT][INBOUND] WARNING: Packet not fully consumed for {$packetId}", ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-				Debugger::log(TextFormat::YELLOW . "[STRICT][INBOUND] Remaining hex: " . bin2hex($reader->readByteArray($reader->getUnreadLength())), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+				Debugger::debug(TextFormat::YELLOW . "[STRICT][INBOUND] WARNING: Packet not fully consumed for {$packetId}", ignore: $quiet);
+				Debugger::log(TextFormat::YELLOW . "[STRICT][INBOUND] Remaining hex: " . bin2hex($reader->readByteArray($reader->getUnreadLength())), ignore: $quiet);
 			}
 		}catch(\Throwable $e){
-			Debugger::debug(TextFormat::RED . "[ERROR] Inbound decode failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Trace: " . $e->getTraceAsString(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Payload(base64): " . base64_encode($payload), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			return $payload;
+			Debugger::debug(TextFormat::RED . "[ERROR] Inbound decode failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $quiet);
+			Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Trace: " . $e->getTraceAsString(), ignore: $quiet);
+			Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Payload(base64): " . base64_encode($payload), ignore: $quiet);
+			return $protocol === ProtocolInfo::CURRENT_PROTOCOL ? $payload : null;
 		}
 
 		if(isset($this->packetHandlers[$packetId])){
 			try{
-				Debugger::debug("[STRICT][INBOUND] Handler: " . get_debug_type($this->packetHandlers[$packetId]), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+				Debugger::debug("[STRICT][INBOUND] Handler: " . get_debug_type($this->packetHandlers[$packetId]), ignore: $quiet);
 
 				$this->packetHandlers[$packetId]->translate($protocol, $packet, true);
 
-				Debugger::debug("[STRICT][INBOUND] Handler translation success", ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+				Debugger::debug("[STRICT][INBOUND] Handler translation success", ignore: $quiet);
 			}catch(\Throwable $e){
-				Debugger::debug(TextFormat::RED . "[ERROR] Inbound handler failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-				Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Handler trace: " . $e->getTraceAsString(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+				Debugger::debug(TextFormat::RED . "[ERROR] Inbound handler failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $quiet);
+				Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Handler trace: " . $e->getTraceAsString(), ignore: $quiet);
 			}
 		}
 
 		try{
-			$codecTarget = $builderTarget->get($packetId);
-
-			Debugger::debug("[STRICT][INBOUND] Codec target: " . get_debug_type($codecTarget), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+			Debugger::debug("[STRICT][INBOUND] Codec target: " . get_debug_type($codecTarget), ignore: $quiet);
 
 			$writer = new ByteBufferWriter();
 			VarInt::writeUnsignedInt($writer, $packetId);
@@ -186,20 +199,20 @@ final class PacketTranslator{
 
 			$data = $writer->getData();
 
-			Debugger::debug("[STRICT][INBOUND] Encoded length: " . strlen($data), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::log("[STRICT][INBOUND] Encoded hex: " . bin2hex($data), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+			Debugger::debug("[STRICT][INBOUND] Encoded length: " . strlen($data), ignore: $quiet);
+			Debugger::log("[STRICT][INBOUND] Encoded hex: " . bin2hex($data), ignore: $quiet);
 
 			return $data;
 		}catch(\Throwable $e){
-			Debugger::debug(TextFormat::RED . "[ERROR] Inbound encode failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Encode trace: " . $e->getTraceAsString(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+			Debugger::debug(TextFormat::RED . "[ERROR] Inbound encode failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $quiet);
+			Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Encode trace: " . $e->getTraceAsString(), ignore: $quiet);
 			return null;
 		}
 	}
 
-	public function translateOutbound(int $protocol, string $payload) : ?string{
+	public function translateOutbound(int $protocol, string $payload, ?MinecraftVersionNetwork $mc = null) : ?string{
 		$builderSource = Axiom::for(ProtocolInfo::CURRENT_PROTOCOL);
-		$builderTarget = Axiom::for($protocol);
+		$builderTarget = Axiom::for($protocol, $mc);
 
 		$payloadLength = strlen($payload);
 
@@ -217,10 +230,11 @@ final class PacketTranslator{
 		}
 
 		$packetId = $header & DataPacket::PID_MASK;
+		$quiet = $this->isNoisy($packetId);
 
-		Debugger::debug("[STRICT][OUTBOUND] Packet ID: {$packetId}", ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-		Debugger::debug("[STRICT][OUTBOUND] Packet name: " . $this->getPacketName($packetId), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-		Debugger::debug("[STRICT][OUTBOUND] Remaining bytes before decode: " . $reader->getUnreadLength(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+		Debugger::debug("[STRICT][OUTBOUND] Packet ID: {$packetId}", ignore: $quiet);
+		Debugger::debug("[STRICT][OUTBOUND] Packet name: " . $this->getPacketName($packetId), ignore: $quiet);
+		Debugger::debug("[STRICT][OUTBOUND] Remaining bytes before decode: " . $reader->getUnreadLength(), ignore: $quiet);
 
 		if($this->shouldBypass($packetId)){
 			$this->logPacket("OUT", $protocol, $packetId, "bypassed");
@@ -229,44 +243,52 @@ final class PacketTranslator{
 
 		$this->logPacket("OUT", $protocol, $packetId, "translating...");
 
-		try{
-			$codecSource = $builderSource->get($packetId);
+		$codecSource = $builderSource->get($packetId);
+		if($codecSource === null){
+			$this->dropUnsupported("OUT", $protocol, $packetId, "no codec in server protocol " . ProtocolInfo::CURRENT_PROTOCOL);
+			return null;
+		}
 
-			Debugger::debug("[STRICT][OUTBOUND] Codec source: " . get_debug_type($codecSource), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+		$codecTarget = $builderTarget->get($packetId);
+		if($codecTarget === null){
+			$this->dropUnsupported("OUT", $protocol, $packetId, "not available in client protocol {$protocol}");
+			return null;
+		}
+
+		try{
+			Debugger::debug("[STRICT][OUTBOUND] Codec source: " . get_debug_type($codecSource), ignore: $quiet);
 
 			$packet = $codecSource->decode($reader, $builderSource->getCodecType());
 
-			Debugger::debug("[STRICT][OUTBOUND] Decode success: " . get_debug_type($packet), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::debug("[STRICT][OUTBOUND] Remaining bytes after decode: " . $reader->getUnreadLength(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+			Debugger::debug("[STRICT][OUTBOUND] Decode success: " . get_debug_type($packet), ignore: $quiet);
+			Debugger::debug("[STRICT][OUTBOUND] Remaining bytes after decode: " . $reader->getUnreadLength(), ignore: $quiet);
 
 			if($reader->getUnreadLength() > 0){
-				Debugger::debug(TextFormat::YELLOW . "[STRICT][OUTBOUND] WARNING: Packet not fully consumed for {$packetId}", ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-				Debugger::log(TextFormat::YELLOW . "[STRICT][OUTBOUND] Remaining hex: " . bin2hex($reader->readByteArray($reader->getUnreadLength())), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+				Debugger::debug(TextFormat::YELLOW . "[STRICT][OUTBOUND] WARNING: Packet not fully consumed for {$packetId}", ignore: $quiet);
+				Debugger::log(TextFormat::YELLOW . "[STRICT][OUTBOUND] Remaining hex: " . bin2hex($reader->readByteArray($reader->getUnreadLength())), ignore: $quiet);
 			}
 		}catch(\Throwable $e){
-			Debugger::debug(TextFormat::RED . "[ERROR] Outbound decode failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Trace: " . $e->getTraceAsString(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Payload(base64): " . base64_encode($payload), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			return $payload;
+			Debugger::debug(TextFormat::RED . "[ERROR] Outbound decode failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $quiet);
+			Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Trace: " . $e->getTraceAsString(), ignore: $quiet);
+			Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Payload(base64): " . base64_encode($payload), ignore: $quiet);
+			return $protocol === ProtocolInfo::CURRENT_PROTOCOL ? $payload : null;
 		}
 
 		if(isset($this->packetHandlers[$packetId])){
 			try{
-				Debugger::debug("[STRICT][OUTBOUND] Handler: " . get_debug_type($this->packetHandlers[$packetId]), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+				Debugger::debug("[STRICT][OUTBOUND] Handler: " . get_debug_type($this->packetHandlers[$packetId]), ignore: $quiet);
 
 				$this->packetHandlers[$packetId]->translate($protocol, $packet, false);
 
-				Debugger::debug("[STRICT][OUTBOUND] Handler translation success", ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+				Debugger::debug("[STRICT][OUTBOUND] Handler translation success", ignore: $quiet);
 			}catch(\Throwable $e){
-				Debugger::debug(TextFormat::RED . "[ERROR] Outbound handler failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-				Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Handler trace: " . $e->getTraceAsString(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+				Debugger::debug(TextFormat::RED . "[ERROR] Outbound handler failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $quiet);
+				Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Handler trace: " . $e->getTraceAsString(), ignore: $quiet);
 			}
 		}
 
 		try{
-			$codecTarget = $builderTarget->get($packetId);
-
-			Debugger::debug("[STRICT][OUTBOUND] Codec target: " . get_debug_type($codecTarget), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+			Debugger::debug("[STRICT][OUTBOUND] Codec target: " . get_debug_type($codecTarget), ignore: $quiet);
 
 			$writer = new ByteBufferWriter();
 			VarInt::writeUnsignedInt($writer, $packetId);
@@ -274,20 +296,35 @@ final class PacketTranslator{
 
 			$data = $writer->getData();
 
-			Debugger::debug("[STRICT][OUTBOUND] Encoded length: " . strlen($data), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::log("[STRICT][OUTBOUND] Encoded hex: " . bin2hex($data), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+			Debugger::debug("[STRICT][OUTBOUND] Encoded length: " . strlen($data), ignore: $quiet);
+			Debugger::log("[STRICT][OUTBOUND] Encoded hex: " . bin2hex($data), ignore: $quiet);
 
 			return $data;
 		}catch(\Throwable $e){
-			Debugger::debug(TextFormat::RED . "[ERROR] Outbound encode failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
-			Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Encode trace: " . $e->getTraceAsString(), ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+			Debugger::debug(TextFormat::RED . "[ERROR] Outbound encode failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $quiet);
+			Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Encode trace: " . $e->getTraceAsString(), ignore: $quiet);
 			return null;
 		}
 	}
 
+	private function dropUnsupported(string $direction, int $protocol, int $packetId, string $reason) : void{
+		$key = "{$direction}:{$protocol}:{$packetId}";
+		if(isset($this->loggedDrops[$key])){
+			return;
+		}
+		$this->loggedDrops[$key] = true;
+
+		$name = $this->getPacketName($packetId);
+		Debugger::debug(TextFormat::YELLOW . "[DROP][{$direction}] {$name} (ID {$packetId}, protocol {$protocol}): {$reason}");
+	}
+
+	private function isNoisy(int $packetId) : bool{
+		return $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK;
+	}
+
 	private function logPacket(string $direction, int $protocol, int $packetId, string $extra) : void{
 		$name = $this->getPacketName($packetId);
-		Debugger::debug(TextFormat::GRAY . "  {$direction} [{$protocol}] ID:{$packetId} ({$name}) {$extra}", ignore: $packetId === PacketIds::PLAYER_AUTH_INPUT || $packetId === PacketIds::LEVEL_CHUNK);
+		Debugger::debug(TextFormat::GRAY . "  {$direction} [{$protocol}] ID:{$packetId} ({$name}) {$extra}", ignore: $this->isNoisy($packetId));
 	}
 
 	private function getPacketName(int $pid) : string{

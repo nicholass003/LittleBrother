@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol;
 
+use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\Encryption\EncryptionInjector;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
@@ -71,7 +72,8 @@ class PacketSender implements PacketSenderInterface{
 
 		if($cipher !== null && !$this->injected){
 			Debugger::log("PacketSender::send - Injecting encryption interceptor");
-			EncryptionInjector::inject($this->session, $this->translator, $this->protocol);
+			$mc = LittleBrother::getInstance()->getProtocolStorage()->getMinecraftVersion($this->session);
+			EncryptionInjector::inject($this->session, $this->translator, $this->protocol, $mc);
 			$this->injected = true;
 		}
 

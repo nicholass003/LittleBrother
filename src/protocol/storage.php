@@ -25,36 +25,45 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Protocol;
 
 use pocketmine\network\mcpe\NetworkSession;
+use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use function count;
 
 final class ProtocolStorage{
 
-	/** @var \SplObjectStorage<NetworkSession, int> */
-	private \SplObjectStorage $protocols;
+	/** @var \SplObjectStorage<NetworkSession, array{protocol: int, mc: ?MinecraftVersionNetwork}> */
+	private \SplObjectStorage $data;
 
 	public function __construct(){
-		$this->protocols = new \SplObjectStorage();
+		$this->data = new \SplObjectStorage();
 	}
 
-	public function set(NetworkSession $session, int $protocol) : void{
-		$this->protocols[$session] = $protocol;
+	public function set(NetworkSession $session, int $protocol, ?MinecraftVersionNetwork $mc = null) : void{
+		$this->data[$session] = ['protocol' => $protocol, 'mc' => $mc];
 	}
 
 	public function get(NetworkSession $session) : ?int{
-		return isset($this->protocols[$session]) ? $this->protocols[$session] : null;
+		return $this->getProtocol($session);
+	}
+
+	public function getProtocol(NetworkSession $session) : ?int{
+		return $this->data[$session]['protocol'] ?? null;
+	}
+
+	public function getMinecraftVersion(NetworkSession $session) : ?MinecraftVersionNetwork{
+		return $this->data[$session]['mc'] ?? null;
 	}
 
 	public function remove(NetworkSession $session) : void{
-		if($this->protocols->contains($session)){
-			$this->protocols->detach($session);
+		if($this->data->contains($session)){
+			$this->data->detach($session);
 		}
 	}
 
 	public function has(NetworkSession $session) : bool{
-		return $this->protocols->contains($session);
+		return $this->data->contains($session);
 	}
 
 	public function count() : int{
-		return count($this->protocols);
+		return count($this->data);
 	}
 }

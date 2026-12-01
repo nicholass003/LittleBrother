@@ -47,6 +47,7 @@ class ProtocolCommand extends BaseCommand{
 
 		if($sender instanceof Player){
 			$protocolVersion = $this->plugin->getProtocolStorage()->get($sender->getNetworkSession());
+			$clientMinecraftVersion = $this->plugin->getProtocolStorage()->getMinecraftVersion($sender->getNetworkSession());
 
 			if($protocolVersion === null){
 				$sender->sendMessage(TextFormat::RED . "Protocol version could not be detected.");
@@ -54,11 +55,12 @@ class ProtocolCommand extends BaseCommand{
 			}
 
 			$mcVersion = ProtocolVersion::MINECRAFT_VERSIONS[$protocolVersion] ?? "Unknown";
+			$clientVersionString = $clientMinecraftVersion !== null ? $clientMinecraftVersion->__toString() : null;
 
 			$sender->sendMessage(
 				TextFormat::AQUA . "Your Client Information\n" .
 				TextFormat::GRAY . " - Protocol Version : " . TextFormat::GREEN . $protocolVersion . "\n" .
-				TextFormat::GRAY . " - Minecraft Version : " . TextFormat::YELLOW . $mcVersion
+				TextFormat::GRAY . " - Minecraft Version : " . TextFormat::YELLOW . ($clientVersionString ?? $mcVersion)
 			);
 		}
 

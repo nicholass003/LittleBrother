@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Auth;
 
 use pocketmine\player\PlayerInfo;
+use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 
 final class AuthResult{
 
@@ -33,6 +34,7 @@ final class AuthResult{
 		public readonly array $clientData,
 		public readonly bool $authenticated,
 		public readonly bool $authRequired,
-		public readonly ?string $clientPublicKey
+		public readonly ?string $clientPublicKey,
+		public readonly ?MinecraftVersionNetwork $minecraftVersion
 	){}
 }
