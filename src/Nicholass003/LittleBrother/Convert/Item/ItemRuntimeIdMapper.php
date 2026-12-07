@@ -59,6 +59,9 @@ final class ItemRuntimeIdMapper{
 		if($protocol === ProtocolInfo::CURRENT_PROTOCOL){
 			return null;
 		}
+		if(isset(ProtocolVersion::PARENT_PROTOCOLS[$protocol])){
+			$protocol = ProtocolVersion::PARENT_PROTOCOLS[$protocol];
+		}
 		return $this->translators[$protocol] ?? null;
 	}
 }

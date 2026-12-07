@@ -1,3 +1,18 @@
 ## LittleBrother Configuration ##
 enable-debug: false
 enable-log: false
+
+# Experimental support for the Minecraft 0.14 client (protocol 45). These clients cannot be
+# authenticated, so keep this off on public servers. Allowed players can walk, chat, build, fight,
+# craft and use chests and furnaces.
+legacy:
+  enabled: false
+  address: 0.0.0.0
+  port: 19134
+  # Names that may join with 0.14, at most 14 characters. Anyone on the network can claim them.
+  # The player is created as "L_<name>".
+  allowed-names: []
+  # Whether 0.14 players may run commands. The server decides which ones: a 0.14 player is never an
+  # operator, so only what every player may use works. 0.14 has no command list, the whole
+  # command has to be typed.
+  commands: true

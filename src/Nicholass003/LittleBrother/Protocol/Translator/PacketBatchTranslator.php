@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Protocol\Translator;
 
 use Nicholass003\LittleBrother\Utils\Debugger;
+use Nicholass003\LittleBrother\libs\_6744bd929ba81921\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
@@ -50,7 +51,7 @@ class PacketBatchTranslator{
 		$this->compressor = ZlibCompressor::getInstance();
 	}
 
-	public function translate(int $protocol, string $payload, bool $inbound = false) : string{
+	public function translate(int $protocol, string $payload, bool $inbound = false, ?MinecraftVersionNetwork $mc = null) : string{
 		if(strlen($payload) <= 1 || $this->bypassTranslation){
 			return $payload;
 		}
@@ -61,7 +62,7 @@ class PacketBatchTranslator{
 		$compressed = substr($payload, 1);
 
 		try{
-			if($compressionId === CompressionAlgorithm::ZLIB){
+			if($compressionId === CompressionAlgorithm::ZLIB->value){
 				$decompressed = $this->compressor->decompress($compressed);
 			}else{
 				$decompressed = $compressed;
@@ -71,10 +72,10 @@ class PacketBatchTranslator{
 			return $payload;
 		}
 
-		$translated = $this->translateBatch($protocol, $decompressed, $inbound);
+		$translated = $this->translateBatch($protocol, $decompressed, $inbound, $mc);
 
 		try{
-			if($compressionId === CompressionAlgorithm::ZLIB){
+			if($compressionId === CompressionAlgorithm::ZLIB->value){
 				$recompressed = $this->compressor->compress($translated);
 			}else{
 				$recompressed = $translated;
@@ -91,7 +92,7 @@ class PacketBatchTranslator{
 		$this->bypassTranslation = $bypass;
 	}
 
-	private function translateBatch(int $protocol, string $data, bool $inbound) : string{
+	private function translateBatch(int $protocol, string $data, bool $inbound, ?MinecraftVersionNetwork $mc) : string{
 		$reader = new ByteBufferReader($data);
 
 		try{
@@ -110,10 +111,12 @@ class PacketBatchTranslator{
 
 				$translated = $inbound ? $this->translator->translateInbound(
 					$protocol,
-					$buffer
+					$buffer,
+					$mc
 				) : $this->translator->translateOutbound(
 					$protocol,
-					$buffer
+					$buffer,
+					$mc
 				);
 
 				if($translated !== null){
@@ -121,7 +124,7 @@ class PacketBatchTranslator{
 					Debugger::log("Packet size after: " . strlen($buffer), $packetId === ProtocolInfo::PLAYER_AUTH_INPUT_PACKET || $packetId === ProtocolInfo::LEVEL_CHUNK_PACKET);
 				}
 
-				$packets[] = $buffer;
+				$packets[] = $buffer; //TODO: Handle null packets (e.g., if a packet is dropped or not translated)
 			}
 
 		}catch(\Throwable $e){

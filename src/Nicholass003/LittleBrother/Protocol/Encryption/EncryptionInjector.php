@@ -26,6 +26,7 @@ namespace Nicholass003\LittleBrother\Protocol\Encryption;
 
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
+use Nicholass003\LittleBrother\libs\_6744bd929ba81921\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use pocketmine\network\mcpe\encryption\EncryptionContext;
 use pocketmine\network\mcpe\NetworkSession;
 use function ord;
@@ -87,12 +88,15 @@ use function strlen;
 
 
 
+
+
+
 class EncryptionInjector{
 
 	/** @var array<int, bool> */
 	private static array $injected = [];
 
-	public static function inject(NetworkSession $session, PacketBatchTranslator $translator, int $protocol) : void{
+	public static function inject(NetworkSession $session, PacketBatchTranslator $translator, int $protocol, ?MinecraftVersionNetwork $mc) : void{
 		$sessionId = spl_object_id($session);
 
 		if(isset(self::$injected[$sessionId])){
@@ -117,7 +121,8 @@ class EncryptionInjector{
 		$intercept = new InterceptEncryptionContext(
 			$cipher,
 			$translator,
-			$protocol
+			$protocol,
+			$mc
 		);
 
 		$cipherProp->setValue($session, $intercept);

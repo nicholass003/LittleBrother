@@ -33,5 +33,6 @@ final class ClientDataUpgrader{
 		$claims["FilterProfanity"] ??= false;
 		$claims["ClientEditorConnectionIntent"] ??= 0;
 		$claims["ClientIsEditorCapable"] ??= false;
+		$claims["ProfileHash"] ??= "";
 	}
 }
