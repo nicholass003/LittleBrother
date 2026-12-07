@@ -32,6 +32,8 @@ use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
 use Nicholass003\LittleBrother\Convert\Item\ItemRuntimeIdMapper;
+use Nicholass003\LittleBrother\Legacy\Network\LegacyNetworkInterface;
+use Nicholass003\LittleBrother\Legacy\Network\LegacyTransport;
 use Nicholass003\LittleBrother\Protocol\ProtocolStorage;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketTranslator;
@@ -41,6 +43,16 @@ use pocketmine\utils\Filesystem;
 use pocketmine\utils\SingletonTrait;
 use function dirname;
 use function json_decode;
+use raklib\utils\InternetAddress;
+use function array_filter;
+use function array_values;
+use function filter_var;
+use function is_array;
+use function is_bool;
+use function is_int;
+use function is_string;
+use const FILTER_FLAG_IPV4;
+use const FILTER_VALIDATE_IP;
 
 class LittleBrother extends PluginBase{
 	use SingletonTrait;
@@ -98,6 +110,54 @@ class LittleBrother extends PluginBase{
 		$this->getServer()->getPluginManager()->registerEvents(new EventListener($this), $this);
 
 		(new Metrics($this, 30103));
+
+		$this->registerLegacyTransport();
+	}
+
+	protected function onDisable() : void{
+		$network = $this->getServer()->getNetwork();
+		foreach($network->getInterfaces() as $interface){
+			if($interface instanceof LegacyNetworkInterface){
+				$network->unregisterInterface($interface);
+			}
+		}
+	}
+
+	/**
+	 * Experimental support for 0.14 clients, off unless enabled in the config.
+	 */
+	private function registerLegacyTransport() : void{
+		if($this->getConfig()->getNested("legacy.enabled", false) !== true){
+			return;
+		}
+		$address = $this->getConfig()->getNested("legacy.address", "0.0.0.0");
+		$port = $this->getConfig()->getNested("legacy.port", 19134);
+		if(!is_string($address) || filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false || !is_int($port) || $port < 1 || $port > 65535){
+			$this->getLogger()->error("Legacy support is disabled: legacy.address must be an IPv4 address and legacy.port a port number");
+			return;
+		}
+		$allowedNames = $this->getConfig()->getNested("legacy.allowed-names", []);
+		if(!is_array($allowedNames)){
+			$this->getLogger()->error("Legacy support is disabled: legacy.allowed-names must be a list");
+			return;
+		}
+		$commands = $this->getConfig()->getNested("legacy.commands", true);
+		if(!is_bool($commands)){
+			$this->getLogger()->error("Legacy support is disabled: legacy.commands must be true or false");
+			return;
+		}
+		$allowedNames = array_values(array_filter($allowedNames, is_string(...)));
+		if($allowedNames === []){
+			$this->getLogger()->warning("legacy.allowed-names is empty, no 0.14 client can join");
+		}
+		$network = $this->getServer()->getNetwork();
+		try{
+			$network->registerTransport(LegacyTransport::NAME, new LegacyTransport($this->getServer(), new InternetAddress($address, $port, 4), $allowedNames, $commands));
+			//the server starts its transports after the plugins are enabled
+			$network->activateTransport(LegacyTransport::NAME);
+		}catch(\InvalidArgumentException | \LogicException $e){
+			$this->getLogger()->error("Legacy support could not be registered, restart the server: " . $e->getMessage());
+		}
 	}
 
 	private function registerCommands() : void{
