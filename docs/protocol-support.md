@@ -13,7 +13,7 @@ LittleBrother provides a runtime-based protocol translation layer that allows cl
 
 | Protocol | Minecraft Version | Notes                         |
 | -------- | ----------------- | ----------------------------- |
-| 1001      | 1.26.30          | Native PocketMine-MP protocol |
+| 2225     | 1.26.60           | Native PocketMine-MP protocol |
 
 The native protocol corresponds to the version used by the running PocketMine-MP server.
 
@@ -23,14 +23,44 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 
 | Protocol | Minecraft Version | Status                   |
 | -------- | ----------------- | ------------------------ |
+| 2193     | 1.26.50           | Supported                |
+| 2169     | 1.26.45           | Supported                |
+| 2168     | 1.26.40           | Supported                |
+| 1001     | 1.26.30           | Supported                |
 | 975      | 1.26.20           | Supported                |
 | 944      | 1.26.10           | Supported                |
 | 924      | 1.26.0            | Supported                |
 | 898      | 1.21.130          | Supported                |
-| 860      | 1.21.120          | Supported                |
+| 860      | 1.21.124          | Supported                |
+| 859      | 1.21.120          | Supported                |
 | 844      | 1.21.110          | Supported                |
 
 Experimental protocols may not support all packets, gameplay systems, or runtime mappings. Issues such as desync, visual glitches, missing interactions, or packet incompatibilities may still occur.
+
+---
+
+## Legacy Client Support
+
+Clients of Minecraft: Bedrock Edition 0.14 speak a different wire format, so they are not translated by the runtime translators above. They join through a separate transport with its own port.
+
+| Protocol | Minecraft Version | Status       |
+| -------- | ----------------- | ------------ |
+| 45       | 0.14.0.7          | Experimental |
+
+0.14 clients cannot be authenticated. The transport is disabled by default and only the names listed in `legacy.allowed-names` can join, as `L_<name>`.
+
+```yaml
+legacy:
+  enabled: true
+  address: 0.0.0.0
+  port: 19134
+  allowed-names: [Steve]
+  commands: true
+```
+
+Supported for 0.14: terrain, block changes in both directions, movement, chat, commands with the permissions of a normal player, other players, dropped items, mobs, combat and hearts, eating, inventory, chests, crafting table and furnaces.
+
+Not supported for 0.14: projectiles, falling blocks and other entities, block entities such as signs, enchanting tables, anvils and brewing stands, sounds, particles, weather, and other dimensions.
 
 ---
 

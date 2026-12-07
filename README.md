@@ -7,7 +7,7 @@
 A PocketMine-MP plugin that provides a **packet translation layer** allowing players using **older Minecraft Bedrock client versions** to connect to servers running newer protocol versions — without forcing anyone to update.
 
 [![License](https://img.shields.io/github/license/nicholass003/LittleBrother)](LICENSE)
-[![PocketMine API](https://img.shields.io/badge/PocketMine--MP%20API-5.43.0-blue)](https://github.com/pmmp/PocketMine-MP)
+[![PocketMine API](https://img.shields.io/badge/PocketMine--MP%20API-5.51.0-blue)](https://github.com/pmmp/PocketMine-MP)
 [![GitHub Release](https://img.shields.io/github/v/release/nicholass003/LittleBrother)](https://github.com/nicholass003/LittleBrother/releases)
 [![GitHub Downloads](https://img.shields.io/github/downloads/nicholass003/LittleBrother/total)](https://github.com/nicholass003/LittleBrother/releases)
 
@@ -79,6 +79,22 @@ Client (Old Protocol)
 
 ---
 
+## 🕹️ Legacy Clients (0.14)
+
+LittleBrother can also let the **Minecraft: Bedrock Edition 0.14** client join a modern server. These clients use a different wire format, so they connect through a separate transport on their own port (default `19134`).
+
+```yaml
+legacy:
+  enabled: true
+  allowed-names: [Steve]
+```
+
+> ⚠️ 0.14 clients cannot be authenticated. The transport is off by default, only the listed names can join (as `L_<name>`), and they are never operators. Do not expose the port to the internet.
+
+See [`docs/protocol-support.md`](docs/protocol-support.md) for what is supported.
+
+---
+
 ## 🏗️ Architecture Overview
 
 LittleBrother is built around a modular runtime translation architecture designed to scale across multiple Bedrock protocol versions.
@@ -131,6 +147,7 @@ The script automatically fetches data from GitHub, caches results locally, and s
 * [x] 🛠️ Manual packet handlers for complex packets
 * [x] 🗺️ Runtime ID remapping system
 * [x] 🔄 Bidirectional protocol translation
+* [x] 🕹️ Experimental 0.14 client support
 * [ ] 🌍 Broader legacy protocol support
 * [ ] ⚙️ Improved gameplay synchronization across versions
 
