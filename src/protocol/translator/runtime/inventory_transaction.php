@@ -94,6 +94,7 @@ class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslation
 			blockPosition: $data->blockPosition,
 			face: $data->face,
 			hotbarSlot: $data->hotbarSlot,
+			hand: $data->hand,
 			itemInHand: $itemInHand,
 			playerPosition: $data->playerPosition,
 			clickPosition: $data->clickPosition,

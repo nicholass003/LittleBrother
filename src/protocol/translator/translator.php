@@ -39,6 +39,9 @@ use Nicholass003\Axiom\Packet\LevelSoundEventPacket;
 use Nicholass003\Axiom\Packet\MobArmorEquipmentPacket;
 use Nicholass003\Axiom\Packet\MobEquipmentPacket;
 use Nicholass003\Axiom\Packet\PacketIds;
+use Nicholass003\Axiom\Packet\PlayerListPacket;
+use Nicholass003\Axiom\Packet\PlayerSkinPacket;
+use Nicholass003\Axiom\Packet\StartGamePacket;
 use Nicholass003\Axiom\Packet\UpdateBlockPacket;
 use Nicholass003\Axiom\Packet\UpdateBlockSyncedPacket;
 use Nicholass003\Axiom\Packet\UpdateSubChunkBlocksPacket;
@@ -57,6 +60,9 @@ use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelEventPacketHandl
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelSoundEventPacketHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\MobArmorEquipmentTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\MobEquipmentTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\PlayerListTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\PlayerSkinTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\StartGameTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\UpdateBlockSyncedTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\UpdateBlockTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\UpdateSubChunkBlocksTranslationHandler;
@@ -100,9 +106,13 @@ final class PacketTranslator{
 		$this->packetHandlers[InventoryContentPacket::ID] = new InventoryContentTranslationHandler($blockMapper);
 		$this->packetHandlers[InventorySlotPacket::ID] = new InventorySlotTranslationHandler($blockMapper);
 		$this->packetHandlers[InventoryTransactionPacket::ID] = new InventoryTransactionTranslationHandler($blockMapper);
-		$this->packetHandlers[ItemRegistryPacket::ID] = new ItemRegistryTranslationHandler($itemMapper);
+//		$this->packetHandlers[ItemRegistryPacket::ID] = new ItemRegistryTranslationHandler($itemMapper);
 		$this->packetHandlers[MobArmorEquipmentPacket::ID] = new MobArmorEquipmentTranslationHandler($blockMapper);
 		$this->packetHandlers[MobEquipmentPacket::ID] = new MobEquipmentTranslationHandler($blockMapper);
+
+		$this->packetHandlers[PlayerListPacket::ID] = new PlayerListTranslationHandler();
+		$this->packetHandlers[PlayerSkinPacket::ID] = new PlayerSkinTranslationHandler();
+		$this->packetHandlers[StartGamePacket::ID] = new StartGameTranslationHandler();
 
 		$this->packetHandlers[LevelEventPacket::ID] = new LevelEventPacketHandler($blockMapper);
 		$this->packetHandlers[LevelSoundEventPacket::ID] = new LevelSoundEventPacketHandler($blockMapper);

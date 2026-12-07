@@ -33,12 +33,15 @@ use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\event\server\DataPacketSendEvent;
+use pocketmine\network\mcpe\cache\StaticPacketCache;
 use pocketmine\network\mcpe\NetworkSession;
 use pocketmine\network\mcpe\protocol\LoginPacket;
 use pocketmine\network\mcpe\protocol\PlayerAuthInputPacket;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\network\mcpe\protocol\RequestNetworkSettingsPacket;
 use pocketmine\network\mcpe\protocol\ResourcePackChunkDataPacket;
+use pocketmine\network\mcpe\protocol\StartGamePacket;
+use function array_values;
 use function in_array;
 
 class EventListener implements Listener{
@@ -97,6 +100,11 @@ class EventListener implements Listener{
 		}
 	}
 
+	/**
+	 * Packets are encoded and sent from here, so every plugin that modifies them has to run first.
+	 *
+	 * @priority HIGHEST
+	 */
 	public function onDataPacketSend(DataPacketSendEvent $event) : void{
 		$packets = $event->getPackets();
 		$targets = $event->getTargets();
@@ -125,6 +133,10 @@ class EventListener implements Listener{
 		foreach($packets as $packet){
 			Debugger::debug("Sending " . $packet->getName(), $packet instanceof PlayerAuthInputPacket);
 
+			if($packet instanceof StartGamePacket){
+				$this->restoreServerBlockPalette($packet);
+			}
+
 			$writer->clear();
 			$buffer = NetworkSession::encodePacketTimed($writer, $packet);
 
@@ -133,6 +145,22 @@ class EventListener implements Listener{
 				$this->flushSession($target);
 			}
 		}
+	}
+
+	/**
+	 * Other plugins may replace the block palette with their own (Customies does), which drops the server's data driven
+	 * vanilla blocks and shifts every block runtime ID on the client. Older clients have them removed again in
+	 * StartGameTranslationHandler.
+	 */
+	private function restoreServerBlockPalette(StartGamePacket $packet) : void{
+		$entries = [];
+		foreach(StaticPacketCache::getInstance()->getBlockPaletteEntries() as $entry){
+			$entries[$entry->getName()] = $entry;
+		}
+		foreach($packet->blockPalette as $entry){
+			$entries[$entry->getName()] = $entry;
+		}
+		$packet->blockPalette = array_values($entries);
 	}
 
 	public function onPlayerQuit(PlayerQuitEvent $event) : void{
