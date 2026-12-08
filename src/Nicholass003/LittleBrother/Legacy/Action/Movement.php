@@ -24,8 +24,8 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Legacy\Action;
 
-use Nicholass003\LittleBrother\libs\_6744bd929ba81921\Nicholass003\Axiom\Packet\Legacy\MovePlayerPacket;
-use Nicholass003\LittleBrother\libs\_6744bd929ba81921\Nicholass003\Axiom\Packet\Legacy\PlayerActionPacket;
+use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Packet\Legacy\MovePlayerPacket;
+use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Packet\Legacy\PlayerActionPacket;
 use Nicholass003\LittleBrother\Legacy\Session\Connection;
 use Nicholass003\LittleBrother\Legacy\World\TerrainSerializer;
 use pocketmine\entity\animation\ArmSwingAnimation;
