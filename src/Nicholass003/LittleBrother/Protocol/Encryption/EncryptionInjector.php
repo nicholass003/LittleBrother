@@ -26,7 +26,7 @@ namespace Nicholass003\LittleBrother\Protocol\Encryption;
 
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
-use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\libs\_5cafad32e19226a4\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use pocketmine\network\mcpe\encryption\EncryptionContext;
 use pocketmine\network\mcpe\NetworkSession;
 use function ord;

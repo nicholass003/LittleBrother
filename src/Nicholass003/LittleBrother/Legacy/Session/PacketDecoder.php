@@ -24,11 +24,11 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Legacy\Session;
 
-use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Axiom;
-use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Codec\LegacyFraming;
-use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Packet\Legacy\BatchPacket;
-use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Packet\Packet;
-use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Version\ProtocolVersion;
+use Nicholass003\LittleBrother\libs\_5cafad32e19226a4\Nicholass003\Axiom\Axiom;
+use Nicholass003\LittleBrother\libs\_5cafad32e19226a4\Nicholass003\Axiom\Codec\LegacyFraming;
+use Nicholass003\LittleBrother\libs\_5cafad32e19226a4\Nicholass003\Axiom\Packet\Legacy\BatchPacket;
+use Nicholass003\LittleBrother\libs\_5cafad32e19226a4\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_5cafad32e19226a4\Nicholass003\Axiom\Version\ProtocolVersion;
 use function str_starts_with;
 use function strlen;
 use function substr;

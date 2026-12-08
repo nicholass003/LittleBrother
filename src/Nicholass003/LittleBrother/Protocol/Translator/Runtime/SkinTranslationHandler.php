@@ -24,7 +24,7 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
-use Nicholass003\LittleBrother\libs\_36846573d3a8c212\Nicholass003\Axiom\Data\Type\Skin\SkinData;
+use Nicholass003\LittleBrother\libs\_5cafad32e19226a4\Nicholass003\Axiom\Data\Type\Skin\SkinData;
 use Nicholass003\LittleBrother\Protocol\Translator\RuntimePacketHandler;
 use function array_merge;
 use function get_object_vars;
