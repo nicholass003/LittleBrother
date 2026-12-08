@@ -9,6 +9,7 @@ on:
 
 permissions:
   actions: read
+  attestations: read
   contents: read
 
 jobs:
@@ -25,6 +26,30 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Download the PHAR checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: LittleBrother.phar.sha256
+          path: dist
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Verify PHAR checksum and provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          (
+            cd dist
+            sha256sum --check LittleBrother.phar.sha256
+          )
+
+          gh attestation verify dist/LittleBrother.phar \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml"
 
       - name: Upload plugin for build selection
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

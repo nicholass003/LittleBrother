@@ -7,6 +7,8 @@ jobs:
     name: build phar
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +26,20 @@ jobs:
         with:
           additional-assets: |
             assets/icon.png
+      - name: Stage PHAR and checksum
+        run: |
+          cp -- "${{ steps.pharynx.outputs.output-phar }}" LittleBrother.phar
+          sha256sum LittleBrother.phar > LittleBrother.phar.sha256
+      - name: Attest the PHAR provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: LittleBrother.phar
       - uses: actions/upload-artifact@v4
         with:
           name: LittleBrother.phar
-          path: ${{steps.pharynx.outputs.output-phar}}
+          path: LittleBrother.phar
+      - name: Upload the PHAR checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: LittleBrother.phar.sha256
+          path: LittleBrother.phar.sha256
