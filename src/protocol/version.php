@@ -26,6 +26,7 @@ namespace Nicholass003\LittleBrother\Protocol;
 
 final class ProtocolVersion{
 	public const SUPPORTED_PROTOCOLS = [
+		self::BE_1_26_70,
 		self::BE_1_26_60,
 		self::BE_1_26_50,
 		self::BE_1_26_45,
@@ -41,6 +42,7 @@ final class ProtocolVersion{
 	];
 
 	public const MINECRAFT_VERSIONS = [
+		self::BE_1_26_70 => 'v1.26.70',
 		self::BE_1_26_60 => 'v1.26.60',
 		self::BE_1_26_50 => 'v1.26.50',
 		self::BE_1_26_45 => 'v1.26.45',
@@ -61,6 +63,7 @@ final class ProtocolVersion{
 	];
 
 	// Protocol version number
+	public const BE_1_26_70 = 2259;
 	public const BE_1_26_60 = 2225;
 	public const BE_1_26_50 = 2193;
 	public const BE_1_26_45 = 2169;
