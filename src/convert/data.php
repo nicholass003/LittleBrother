@@ -39,6 +39,10 @@ final class BedrockData{
 		return $this->path . "/block_state_meta_map.json";
 	}
 
+	public function dataDrivenBlocks() : string{
+		return $this->path . "/data_driven_blocks.nbt";
+	}
+
 	public function requiredItemList() : string{
 		return $this->path . "/required_item_list.json";
 	}

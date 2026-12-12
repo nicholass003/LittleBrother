@@ -6,7 +6,7 @@
         "axolotl-pm/pocketmine-mp": "~5.51.2",
         "bstats/pocketmine-mp": "^1.0.0",
         "paroxity/commando": "dev-master",
-        "nicholass003/axiom": "~1.1.0"
+        "nicholass003/axiom": "~1.2.0"
     },
     "require-dev": {
         "sof3/pharynx": "^0.3.6"

@@ -33,7 +33,6 @@ use pocketmine\network\mcpe\PacketSender as PacketSenderInterface;
 use function strlen;
 
 class PacketSender implements PacketSenderInterface{
-	public bool $injected = false;
 
 	public function __construct(
 		private PacketSenderInterface $inner,
@@ -45,12 +44,23 @@ class PacketSender implements PacketSenderInterface{
 	public function send(string $payload, bool $immediate, ?int $receiptId) : void{
 		Debugger::log("PacketSender::send - Batch length: " . strlen($payload));
 
-		$isIntercepted = $this->injected;
-		Debugger::log("PacketSender::send - Intercepted: " . ($isIntercepted ? "YES" : "NO"));
+		$mc = LittleBrother::getInstance()->getProtocolStorage()->getMinecraftVersion($this->session);
 
-		if(!$isIntercepted){
-			$this->isEncrypted();
+		if(!$this->isCompressionEnabled()){
+			$payload = $this->translator->translateUncompressed($this->protocol, $payload, false, $mc);
 		}
+
+		if(!$this->hasCipher() && $this->isCompressionEnabled()){
+			// no cipher yet (NetherNet never gets one, RakNet only after the handshake), the payload is already built
+			EncryptionInjector::injectTranslatorOnly($this->session, $this->translator, $this->protocol, $mc);
+			$payload = $this->translator->translate($this->protocol, $payload, false, $mc);
+		}elseif($this->hasCipher() && !EncryptionInjector::isHooked($this->session)){
+			// PocketMine replaced our context when it enabled encryption
+			Debugger::log("PacketSender::send - Injecting encryption interceptor");
+			EncryptionInjector::inject($this->session, $this->translator, $this->protocol, $mc);
+		}
+
+		Debugger::log("PacketSender::send - Intercepted: " . (EncryptionInjector::isHooked($this->session) ? "YES" : "NO"));
 
 		$this->inner->send($payload, $immediate, $receiptId);
 	}
@@ -59,24 +69,23 @@ class PacketSender implements PacketSenderInterface{
 		$this->inner->close($reason);
 	}
 
-	private function isEncrypted() : bool{
+	private function isCompressionEnabled() : bool{
 		static $prop = null;
 
 		if($prop === null){
-			$ref = new \ReflectionClass($this->session);
-			$prop = $ref->getProperty("cipher");
-			$prop->setAccessible(true);
+			$prop = new \ReflectionProperty(NetworkSession::class, "enableCompression");
 		}
 
-		$cipher = $prop->getValue($this->session);
+		return (bool) $prop->getValue($this->session);
+	}
 
-		if($cipher !== null && !$this->injected){
-			Debugger::log("PacketSender::send - Injecting encryption interceptor");
-			$mc = LittleBrother::getInstance()->getProtocolStorage()->getMinecraftVersion($this->session);
-			EncryptionInjector::inject($this->session, $this->translator, $this->protocol, $mc);
-			$this->injected = true;
+	private function hasCipher() : bool{
+		static $prop = null;
+
+		if($prop === null){
+			$prop = new \ReflectionProperty(NetworkSession::class, "cipher");
 		}
 
-		return $cipher !== null;
+		return $prop->getValue($this->session) !== null;
 	}
 }

@@ -82,6 +82,7 @@ foreach($versions as $protocol => $dataset){
 	$canonicalPath = "$dir/canonical_block_states.nbt";
 	$metaPath = "$dir/block_state_meta_map.json";
 	$requiredPath = "$dir/required_item_list.json";
+	$dataDrivenPath = "$dir/data_driven_blocks.nbt";
 
 	/*
 	 * BEDROCK DATA (direct download)
@@ -110,6 +111,17 @@ foreach($versions as $protocol => $dataset){
 				$requiredPath,
 				githubFetch("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/required_item_list.json", $token)
 			);
+		}
+
+		// only exists since 1.26.50 (protocol 2193)
+		if(!file_exists($dataDrivenPath)){
+			$dataDriven = githubFetchOptional("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/data_driven_blocks.nbt", $token);
+			if($dataDriven !== null){
+				echo "  fetching data_driven_blocks\n";
+				file_put_contents($dataDrivenPath, $dataDriven);
+			}else{
+				echo "  data_driven_blocks not available for this version, skipping\n";
+			}
 		}
 
 	}else{
@@ -187,6 +199,35 @@ function githubFetch(string $url, ?string $token) : string{
 	$data = file_get_contents($url, false, $ctx);
 
 	if($data === false){
+		throw new RuntimeException("Failed to fetch $url");
+	}
+
+	return $data;
+}
+
+/**
+ * Same as githubFetch(), but a missing file (404) gives null.
+ */
+function githubFetchOptional(string $url, ?string $token) : ?string{
+	$headers = ["User-Agent: LittleBrother-Generator"];
+
+	if($token){
+		$headers[] = "Authorization: Bearer $token";
+	}
+
+	$ctx = stream_context_create([
+		"http" => [
+			"header" => implode("\r\n", $headers),
+			"timeout" => 30
+		]
+	]);
+
+	$data = @file_get_contents($url, false, $ctx);
+
+	if($data === false){
+		if(isset($http_response_header[0]) && str_contains($http_response_header[0], " 404")){
+			return null;
+		}
 		throw new RuntimeException("Failed to fetch $url");
 	}
 
