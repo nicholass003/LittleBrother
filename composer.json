@@ -3,7 +3,7 @@
     "description": "A LittleBrother plugin for PocketMine-MP.",
     "type": "project",
     "require": {
-        "axolotl-pm/pocketmine-mp": "~5.51.2",
+        "axolotl-pm/pocketmine-mp": "~5.53.0",
         "bstats/pocketmine-mp": "^1.0.0",
         "paroxity/commando": "dev-master",
         "nicholass003/axiom": "~1.2.0"
