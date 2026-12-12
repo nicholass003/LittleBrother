@@ -112,7 +112,7 @@ final class PacketTranslator{
 
 		$this->packetHandlers[PlayerListPacket::ID] = new PlayerListTranslationHandler();
 		$this->packetHandlers[PlayerSkinPacket::ID] = new PlayerSkinTranslationHandler();
-		$this->packetHandlers[StartGamePacket::ID] = new StartGameTranslationHandler();
+		$this->packetHandlers[StartGamePacket::ID] = new StartGameTranslationHandler($this->plugin->getBedrockDataManager());
 
 		$this->packetHandlers[LevelEventPacket::ID] = new LevelEventPacketHandler($blockMapper);
 		$this->packetHandlers[LevelSoundEventPacket::ID] = new LevelSoundEventPacketHandler($blockMapper);
