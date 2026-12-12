@@ -13,7 +13,7 @@ LittleBrother provides a runtime-based protocol translation layer that allows cl
 
 | Protocol | Minecraft Version | Notes                         |
 | -------- | ----------------- | ----------------------------- |
-| 2225     | 1.26.60           | Native PocketMine-MP protocol |
+| 2259     | 1.26.70           | Native PocketMine-MP protocol |
 
 The native protocol corresponds to the version used by the running PocketMine-MP server.
 
@@ -23,7 +23,7 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 
 | Protocol | Minecraft Version | Status                   |
 | -------- | ----------------- | ------------------------ |
-| 2259     | 1.26.70           | Supported                |
+| 2225     | 1.26.60           | Supported                |
 | 2193     | 1.26.50           | Supported                |
 | 2169     | 1.26.45           | Supported                |
 | 2168     | 1.26.40           | Supported                |

@@ -10,6 +10,7 @@ Each release includes a detailed list of changes introduced in that version.
 
 | Version                        | Status | Released      | Description                                                                                     |
 | ------------------------------ | ------ | ------------- | ----------------------------------------------------------------------------------------------- |
+| [v2.4.0-ALPHA](2.4.0-ALPHA.md) | Alpha  | 12 December 2026 | Bedrock protocol to v2259 (1.26.70), terrain fix for clients newer than the server, and a compressed phar. |
 | [v2.3.0-ALPHA](2.3.0-ALPHA.md) | Alpha  | 7 December 2026 | Bedrock protocol to v2225 (1.26.60), experimental 0.14 client support, and block palette fixes for Customies. |
 | [v2.2.0-ALPHA](2.2.0-ALPHA.md) | Alpha  | 7 July 2026   | Bedrock protocol to v1001, updates client editor capabilities, and adds level sound mapping loader. |
 | [v2.1.0-ALPHA](2.1.0-ALPHA.md) | Alpha  | 29 May 2026   | Initial support for Bedrock protocol v1001, CreativeContentTranslationHandler, and IsEditorMode |
