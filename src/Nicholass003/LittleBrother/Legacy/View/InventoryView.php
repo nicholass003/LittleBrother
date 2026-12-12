@@ -24,11 +24,11 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Legacy\View;
 
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\Nicholass003\Axiom\Data\Type\Legacy\ItemStack;
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\Nicholass003\Axiom\Packet\Legacy\ContainerSetContentPacket;
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\Nicholass003\Axiom\Packet\Legacy\ContainerSetSlotPacket;
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\Nicholass003\Axiom\Packet\Legacy\MobEquipmentPacket;
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Data\Type\Legacy\ItemStack;
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Packet\Legacy\ContainerSetContentPacket;
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Packet\Legacy\ContainerSetSlotPacket;
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Packet\Legacy\MobEquipmentPacket;
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Legacy\Session\Connection;
 use Nicholass003\LittleBrother\Legacy\World\ItemMapper;
 use pocketmine\player\Player;

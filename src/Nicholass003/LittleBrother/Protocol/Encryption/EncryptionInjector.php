@@ -24,14 +24,34 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Encryption;
 
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use pocketmine\network\mcpe\encryption\EncryptionContext;
 use pocketmine\network\mcpe\NetworkSession;
 use function ord;
-use function spl_object_id;
 use function strlen;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -93,22 +113,22 @@ use function strlen;
 
 class EncryptionInjector{
 
-	/** @var array<int, bool> */
-	private static array $injected = [];
+	public static function isHooked(NetworkSession $session) : bool{
+		$cipher = (new \ReflectionProperty(NetworkSession::class, "cipher"))->getValue($session);
+		return $cipher instanceof InterceptEncryptionContext || $cipher instanceof TranslatingContext;
+	}
 
-	public static function inject(NetworkSession $session, PacketBatchTranslator $translator, int $protocol, ?MinecraftVersionNetwork $mc) : void{
-		$sessionId = spl_object_id($session);
-
-		if(isset(self::$injected[$sessionId])){
-			Debugger::log("EncryptionInjector - Session already injected, skipping");
+	public static function injectTranslatorOnly(NetworkSession $session, PacketBatchTranslator $translator, int $protocol, ?MinecraftVersionNetwork $mc) : void{
+		$cipherProp = new \ReflectionProperty(NetworkSession::class, "cipher");
+		if($cipherProp->getValue($session) !== null){
 			return;
 		}
 
-		$ref = new \ReflectionClass(NetworkSession::class);
+		$cipherProp->setValue($session, new TranslatingContext($translator, $protocol, $mc));
+	}
 
-		$cipherProp = $ref->getProperty("cipher");
-		$cipherProp->setAccessible(true);
-
+	public static function inject(NetworkSession $session, PacketBatchTranslator $translator, int $protocol, ?MinecraftVersionNetwork $mc) : void{
+		$cipherProp = new \ReflectionProperty(NetworkSession::class, "cipher");
 		$cipher = $cipherProp->getValue($session);
 
 		if(!$cipher instanceof EncryptionContext){
@@ -116,17 +136,13 @@ class EncryptionInjector{
 			return;
 		}
 
+		if($cipher instanceof InterceptEncryptionContext || $cipher instanceof TranslatingContext){
+			Debugger::log("EncryptionInjector - Cipher already hooked, skipping");
+			return;
+		}
+
 		Debugger::log("EncryptionInjector - Injecting interceptor");
 
-		$intercept = new InterceptEncryptionContext(
-			$cipher,
-			$translator,
-			$protocol,
-			$mc
-		);
-
-		$cipherProp->setValue($session, $intercept);
-
-		self::$injected[$sessionId] = true;
+		$cipherProp->setValue($session, new InterceptEncryptionContext($cipher, $translator, $protocol, $mc));
 	}
 }

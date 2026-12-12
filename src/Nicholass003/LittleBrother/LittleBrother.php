@@ -24,9 +24,9 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother;
 
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\bStats\PocketmineMp\Metrics;
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\CortexPE\Commando\PacketHooker;
-use Nicholass003\LittleBrother\libs\_f4ef176a0f3383ec\Nicholass003\Axiom\Registry\LevelSoundTypeRegistry;
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\bStats\PocketmineMp\Metrics;
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\CortexPE\Commando\PacketHooker;
+use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Registry\LevelSoundTypeRegistry;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
@@ -41,16 +41,16 @@ use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Filesystem;
 use pocketmine\utils\SingletonTrait;
-use function dirname;
-use function json_decode;
 use raklib\utils\InternetAddress;
 use function array_filter;
 use function array_values;
+use function dirname;
 use function filter_var;
 use function is_array;
 use function is_bool;
 use function is_int;
 use function is_string;
+use function json_decode;
 use const FILTER_FLAG_IPV4;
 use const FILTER_VALIDATE_IP;
 

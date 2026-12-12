@@ -34,6 +34,9 @@ use const PHP_INT_MAX;
 
 final class ChunkTranslator{
 
+	private int $mappedCount = 0;
+	private int $fallbackCount = 0;
+
 	public function __construct(
 		private RuntimeBlockMapper $blockMapper
 	){}
@@ -47,6 +50,8 @@ final class ChunkTranslator{
 		$writer = new ByteBufferWriter();
 
 		$translated = 0;
+		$this->mappedCount = 0;
+		$this->fallbackCount = 0;
 
 		while($reader->getUnreadLength() > 0){
 			if($subChunkCount !== PHP_INT_MAX && $translated >= $subChunkCount){
@@ -54,7 +59,7 @@ final class ChunkTranslator{
 			}
 
 			if(!$this->translateSubChunk($reader, $writer, $clientProtocol)){
-				Debugger::log("ChunkTranslator: subchunk $translated failed, flushing " . $reader->getUnreadLength() . " bytes raw");
+				Debugger::debug("ChunkTranslator: subchunk $translated failed, flushing " . $reader->getUnreadLength() . " bytes raw");
 				$writer->writeByteArray($reader->readByteArray($reader->getUnreadLength()));
 				return $writer->getData();
 			}
@@ -66,7 +71,18 @@ final class ChunkTranslator{
 			$writer->writeByteArray($reader->readByteArray($reader->getUnreadLength()));
 		}
 
+		Debugger::debug("ChunkTranslator: protocol=$clientProtocol subchunks=$translated mapped={$this->mappedCount} fallback={$this->fallbackCount}");
+
 		return $writer->getData();
+	}
+
+	private function mapId(int $clientProtocol, int $runtimeId) : int{
+		if($this->blockMapper->hasServerToClient($clientProtocol, $runtimeId)){
+			$this->mappedCount++;
+		}else{
+			$this->fallbackCount++;
+		}
+		return $this->blockMapper->serverToClient($clientProtocol, $runtimeId);
 	}
 
 	private function translateSubChunk(ByteBufferReader $reader, ByteBufferWriter $writer, int $clientProtocol) : bool{
@@ -114,7 +130,7 @@ final class ChunkTranslator{
 		if($bitsPerBlock === 0){
 			if($reader->getUnreadLength() < 1) return false;
 			$runtimeId = VarInt::readSignedInt($reader);
-			$mapped = $isRuntime ? $this->blockMapper->serverToClient($clientProtocol, $runtimeId) : $runtimeId;
+			$mapped = $isRuntime ? $this->mapId($clientProtocol, $runtimeId) : $runtimeId;
 			VarInt::writeSignedInt($writer, $mapped);
 			return true;
 		}
@@ -133,7 +149,7 @@ final class ChunkTranslator{
 		for($i = 0; $i < $paletteSize; $i++){
 			if($reader->getUnreadLength() < 1) return false;
 			$runtimeId = VarInt::readSignedInt($reader);
-			$mapped = $isRuntime ? $this->blockMapper->serverToClient($clientProtocol, $runtimeId) : $runtimeId;
+			$mapped = $isRuntime ? $this->mapId($clientProtocol, $runtimeId) : $runtimeId;
 			VarInt::writeSignedInt($writer, $mapped);
 		}
 

@@ -33,6 +33,7 @@ use pocketmine\utils\Filesystem;
 use function array_fill;
 use function array_filter;
 use function count;
+use function in_array;
 
 final class RuntimeBlockMapper{
 
@@ -65,7 +66,7 @@ final class RuntimeBlockMapper{
 		);
 
 		foreach(ProtocolVersion::SUPPORTED_PROTOCOLS as $protocol){
-			if($protocol === ProtocolInfo::CURRENT_PROTOCOL){
+			if($protocol === ProtocolInfo::CURRENT_PROTOCOL || in_array($protocol, ProtocolVersion::LEGACY_PROTOCOLS, true)){
 				continue;
 			}
 
@@ -147,6 +148,11 @@ final class RuntimeBlockMapper{
 	 */
 	private function normalizeProtocol(int $protocol) : int{
 		return ProtocolVersion::PARENT_PROTOCOLS[$protocol] ?? $protocol;
+	}
+
+	public function hasServerToClient(int $protocol, int $runtimeId) : bool{
+		$table = $this->serverToClientTables[$this->normalizeProtocol($protocol)] ?? null;
+		return $table === null || ($table[$runtimeId] ?? null) !== null;
 	}
 
 	public function serverToClient(int $protocol, int $runtimeId) : int{

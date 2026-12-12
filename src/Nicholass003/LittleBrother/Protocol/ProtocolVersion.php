@@ -26,6 +26,7 @@ namespace Nicholass003\LittleBrother\Protocol;
 
 final class ProtocolVersion{
 	public const SUPPORTED_PROTOCOLS = [
+		self::BE_1_26_70,
 		self::BE_1_26_60,
 		self::BE_1_26_50,
 		self::BE_1_26_45,
@@ -38,9 +39,12 @@ final class ProtocolVersion{
 		self::BE_1_21_120,
 		self::BE_1_21_120_P,
 		self::BE_1_21_110,
+		self::BE_0_14_0_P,
+		self::BE_0_14_0,
 	];
 
 	public const MINECRAFT_VERSIONS = [
+		self::BE_1_26_70 => 'v1.26.70',
 		self::BE_1_26_60 => 'v1.26.60',
 		self::BE_1_26_50 => 'v1.26.50',
 		self::BE_1_26_45 => 'v1.26.45',
@@ -53,6 +57,8 @@ final class ProtocolVersion{
 		self::BE_1_21_120_P => 'v1.21.120',
 		self::BE_1_21_120 => 'v1.21.124',
 		self::BE_1_21_110 => 'v1.21.110',
+		self::BE_0_14_0_P => 'v0.14.0.1',
+		self::BE_0_14_0 => 'v0.14.0',
 	];
 
 	public const PARENT_PROTOCOLS = [
@@ -60,7 +66,13 @@ final class ProtocolVersion{
 		self::BE_1_26_45 => self::BE_1_26_40
 	];
 
+	public const LEGACY_PROTOCOLS = [
+		self::BE_0_14_0,
+		self::BE_0_14_0_P,
+	];
+
 	// Protocol version number
+	public const BE_1_26_70 = 2259;
 	public const BE_1_26_60 = 2225;
 	public const BE_1_26_50 = 2193;
 	public const BE_1_26_45 = 2169;
@@ -73,4 +85,8 @@ final class ProtocolVersion{
 	public const BE_1_21_120 = 860;
 	public const BE_1_21_120_P = 859;
 	public const BE_1_21_110 = 844;
+
+	// Legacy protocol version number
+	public const BE_0_14_0 = 41;
+	public const BE_0_14_0_P = 45;
 }
