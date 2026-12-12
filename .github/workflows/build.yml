@@ -29,6 +29,8 @@ jobs:
       - name: Stage PHAR and checksum
         run: |
           cp -- "${{ steps.pharynx.outputs.output-phar }}" LittleBrother.phar
+          # compress per file, before the checksum and the attestation
+          php -d phar.readonly=0 -r '$phar = new Phar("LittleBrother.phar"); $phar->startBuffering(); $phar->compressFiles(Phar::GZ); $phar->stopBuffering();'
           sha256sum LittleBrother.phar > LittleBrother.phar.sha256
       - name: Attest the PHAR provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
