@@ -24,9 +24,9 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother;
 
-use Nicholass003\LittleBrother\libs\_21abfede6e691de8\bStats\PocketmineMp\Metrics;
-use Nicholass003\LittleBrother\libs\_21abfede6e691de8\CortexPE\Commando\PacketHooker;
-use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Registry\LevelSoundTypeRegistry;
+use Nicholass003\LittleBrother\libs\_d92cbceb083985c9\bStats\PocketmineMp\Metrics;
+use Nicholass003\LittleBrother\libs\_d92cbceb083985c9\CortexPE\Commando\PacketHooker;
+use Nicholass003\LittleBrother\libs\_d92cbceb083985c9\Nicholass003\Axiom\Registry\LevelSoundTypeRegistry;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;

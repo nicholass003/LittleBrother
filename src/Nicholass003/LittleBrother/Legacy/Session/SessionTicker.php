@@ -24,7 +24,7 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Legacy\Session;
 
-use Nicholass003\LittleBrother\libs\_21abfede6e691de8\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_d92cbceb083985c9\Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Legacy\Action\Movement;
 use Nicholass003\LittleBrother\Legacy\Action\Transactions;
 use Nicholass003\LittleBrother\Legacy\View\ChunkView;
