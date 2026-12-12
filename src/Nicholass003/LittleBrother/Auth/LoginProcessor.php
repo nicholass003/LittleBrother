@@ -38,7 +38,7 @@ use pocketmine\player\PlayerInfo;
 use pocketmine\player\XboxLivePlayerInfo;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
-use Nicholass003\LittleBrother\libs\_623fde807d313139\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\libs\_30610489bf5247b7\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use Nicholass003\LittleBrother\LittleBrother;
 use function base64_decode;
 use function chr;

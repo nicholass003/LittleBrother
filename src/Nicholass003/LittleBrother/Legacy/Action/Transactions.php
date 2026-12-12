@@ -24,9 +24,9 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Legacy\Action;
 
-use Nicholass003\LittleBrother\libs\_623fde807d313139\Nicholass003\Axiom\Data\Type\Legacy\ItemStack;
-use Nicholass003\LittleBrother\libs\_623fde807d313139\Nicholass003\Axiom\Packet\Legacy\ContainerSetContentPacket;
-use Nicholass003\LittleBrother\libs\_623fde807d313139\Nicholass003\Axiom\Packet\Legacy\ContainerSetSlotPacket;
+use Nicholass003\LittleBrother\libs\_30610489bf5247b7\Nicholass003\Axiom\Data\Type\Legacy\ItemStack;
+use Nicholass003\LittleBrother\libs\_30610489bf5247b7\Nicholass003\Axiom\Packet\Legacy\ContainerSetContentPacket;
+use Nicholass003\LittleBrother\libs\_30610489bf5247b7\Nicholass003\Axiom\Packet\Legacy\ContainerSetSlotPacket;
 use Nicholass003\LittleBrother\Legacy\Session\Connection;
 use Nicholass003\LittleBrother\Legacy\View\InventoryView;
 use Nicholass003\LittleBrother\Legacy\World\ItemMapper;
