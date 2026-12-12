@@ -24,8 +24,8 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator;
 
-use Nicholass003\LittleBrother\Utils\Debugger;
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Utils\Debugger;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
@@ -86,6 +86,16 @@ class PacketBatchTranslator{
 		}
 
 		return chr($compressionId) . $recompressed;
+	}
+
+	/**
+	 * Translates a batch sent before compression is negotiated (no compression id byte), e.g. NetworkSettings.
+	 */
+	public function translateUncompressed(int $protocol, string $payload, bool $inbound = false, ?MinecraftVersionNetwork $mc = null) : string{
+		if($payload === "" || $this->bypassTranslation){
+			return $payload;
+		}
+		return $this->translateBatch($protocol, $payload, $inbound, $mc);
 	}
 
 	public function setBypass(bool $bypass) : void{
