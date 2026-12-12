@@ -27,6 +27,7 @@ namespace Nicholass003\LittleBrother\Convert\Item;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
+use function in_array;
 
 final class ItemRuntimeIdMapper{
 
@@ -39,7 +40,9 @@ final class ItemRuntimeIdMapper{
 		);
 
 		foreach(ProtocolVersion::SUPPORTED_PROTOCOLS as $protocol){
-			if($protocol === ProtocolInfo::CURRENT_PROTOCOL) continue;
+			if($protocol === ProtocolInfo::CURRENT_PROTOCOL || in_array($protocol, ProtocolVersion::LEGACY_PROTOCOLS, true)){
+				continue;
+			}
 			if(isset(ProtocolVersion::PARENT_PROTOCOLS[$protocol])){
 				$protocol = ProtocolVersion::PARENT_PROTOCOLS[$protocol];
 			}
