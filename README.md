@@ -116,13 +116,14 @@ LittleBrother ships with internal tools that assist protocol research, runtime m
 
 ### 📥 `generate-protocol-data.php`
 
-Downloads the required Bedrock protocol data from **pmmp/BedrockData**.
+Downloads the required Bedrock protocol data from **axolotl-pm/BedrockData**.
 
 **Fetched data includes:**
 
 * `canonical_block_states.nbt`
 * `block_state_meta_map.json`
 * `required_item_list.json`
+* `data_driven_blocks.nbt` (since protocol 2193 / 1.26.50, versions without it are skipped)
 
 Stored per protocol version inside:
 
@@ -133,7 +134,7 @@ resources/data/bedrock/<protocol>/
 **Usage:**
 
 ```bash
-php tools/generate-protocol-data.php --config=schema-config.json
+php tools/generate-protocol-data.php --config=config/bedrock-data.json
 ```
 
 The script automatically fetches data from GitHub, caches results locally, and skips already-downloaded versions. ⚡
