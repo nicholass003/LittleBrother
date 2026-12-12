@@ -25,7 +25,7 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Auth;
 
 use pocketmine\player\PlayerInfo;
-use Nicholass003\LittleBrother\libs\_d92cbceb083985c9\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\libs\_623fde807d313139\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 
 final class AuthResult{
 

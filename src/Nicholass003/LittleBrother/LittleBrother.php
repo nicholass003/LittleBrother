@@ -24,9 +24,9 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother;
 
-use Nicholass003\LittleBrother\libs\_d92cbceb083985c9\bStats\PocketmineMp\Metrics;
-use Nicholass003\LittleBrother\libs\_d92cbceb083985c9\CortexPE\Commando\PacketHooker;
-use Nicholass003\LittleBrother\libs\_d92cbceb083985c9\Nicholass003\Axiom\Registry\LevelSoundTypeRegistry;
+use Nicholass003\LittleBrother\libs\_623fde807d313139\bStats\PocketmineMp\Metrics;
+use Nicholass003\LittleBrother\libs\_623fde807d313139\CortexPE\Commando\PacketHooker;
+use Nicholass003\LittleBrother\libs\_623fde807d313139\Nicholass003\Axiom\Registry\LevelSoundTypeRegistry;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
@@ -57,7 +57,7 @@ use const FILTER_VALIDATE_IP;
 class LittleBrother extends PluginBase{
 	use SingletonTrait;
 
-	public const IS_DEVELOPMENT = true;
+	public const IS_DEVELOPMENT = false;
 
 	private ProtocolStorage $protocolStorage;
 	private PacketTranslator $translator;
