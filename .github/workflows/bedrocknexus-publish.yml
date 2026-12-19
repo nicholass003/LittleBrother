@@ -1,55 +1,54 @@
-# Publishes the PHAR produced by the Build phar workflow.
+# Copy into the plugin repository. Hub replaces LittleBrother on installation.
 name: BedrockNexus Publish
 
 on:
-  workflow_run:
-    workflows: [Build phar]
-    types: [completed]
-    branches: [stable]
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
 
 permissions:
-  actions: read
-  attestations: read
   contents: read
 
 jobs:
   build:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
-      - name: Download the Pharynx build
-        uses: actions/download-artifact@v4
+      - name: Check out plugin source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          name: LittleBrother.phar
-          path: dist
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          persist-credentials: false
 
-      - name: Download the PHAR checksum
-        uses: actions/download-artifact@v4
+      - name: Set up PHP for Axolotl-PM 5
+        uses: axolotl-pm/setup-php-action@b8c3f9add4f2ad4a5e2624a1112aba899ee8db0e # 1.0.0
         with:
-          name: LittleBrother.phar.sha256
-          path: dist
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          php-version: '8.4'
+          install-path: ../bin
+          pm-version-major: '5'
 
-      - name: Verify PHAR checksum and provenance
+      - name: Check PHP syntax
+        run: find src -name '*.php' -print0 | xargs -0 -r -n1 php -l
+
+      - name: Build with DevTools
+        id: build
+        uses: AxolotlBucketLabs/DevTools@b5331500e965ece802a81a066045340b625ac41b # v4.2.0
+        with:
+          project: .
+          virions: .devtools-virions
+          output: build
+          prepare-dependencies: ${{ hashFiles('composer.lock') != '' }}
+
+      - name: Stage the plugin file
         env:
-          GH_TOKEN: ${{ github.token }}
+          SOURCE_PHAR: ${{ steps.build.outputs.phar }}
+          OUTPUT_PHAR: 'dist/LittleBrother.phar'
         run: |
-          set -euo pipefail
-
-          (
-            cd dist
-            sha256sum --check LittleBrother.phar.sha256
-          )
-
-          gh attestation verify dist/LittleBrother.phar \
-            --repo "$GITHUB_REPOSITORY" \
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml"
+          mkdir -p dist
+          cp -- "$SOURCE_PHAR" "$OUTPUT_PHAR"
 
       - name: Upload plugin for build selection
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
