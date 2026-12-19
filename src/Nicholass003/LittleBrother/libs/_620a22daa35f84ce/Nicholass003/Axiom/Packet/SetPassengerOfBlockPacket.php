@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet;
+
+use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\PacketRecipient;
+use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\PassengerOfBlockData;
+
+/** @since v2225 */
+class SetPassengerOfBlockPacket implements Packet{
+
+    public const ID = PacketIds::SET_PASSENGER_OF_BLOCK;
+    public const RECIPIENT = PacketRecipient::CLIENT;
+
+    public int $actorUniqueId;
+    public ?PassengerOfBlockData $passengerData = null;
+}
