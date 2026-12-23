@@ -210,7 +210,7 @@ final class PacketTranslator{
 			Debugger::debug("[STRICT][INBOUND] Codec target: " . get_debug_type($codecTarget), ignore: $quiet);
 
 			$writer = new ByteBufferWriter();
-			VarInt::writeUnsignedInt($writer, $packetId);
+			VarInt::writeUnsignedInt($writer, $header); //keeps the sub client ids
 			$codecTarget->encode($writer, $packet, $builderTarget->getCodecType());
 
 			$data = $writer->getData();
@@ -307,7 +307,7 @@ final class PacketTranslator{
 			Debugger::debug("[STRICT][OUTBOUND] Codec target: " . get_debug_type($codecTarget), ignore: $quiet);
 
 			$writer = new ByteBufferWriter();
-			VarInt::writeUnsignedInt($writer, $packetId);
+			VarInt::writeUnsignedInt($writer, $header); //keeps the sub client ids
 			$codecTarget->encode($writer, $packet, $builderTarget->getCodecType());
 
 			$data = $writer->getData();
