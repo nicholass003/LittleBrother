@@ -26,7 +26,6 @@ namespace Nicholass003\LittleBrother;
 
 use bStats\PocketmineMp\Metrics;
 use CortexPE\Commando\PacketHooker;
-use Nicholass003\Axiom\Registry\LevelSoundTypeRegistry;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
@@ -39,7 +38,6 @@ use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\plugin\PluginBase;
-use pocketmine\utils\Filesystem;
 use pocketmine\utils\SingletonTrait;
 use raklib\utils\InternetAddress;
 use function array_filter;
@@ -50,7 +48,6 @@ use function is_array;
 use function is_bool;
 use function is_int;
 use function is_string;
-use function json_decode;
 use const FILTER_FLAG_IPV4;
 use const FILTER_VALIDATE_IP;
 
@@ -102,10 +99,6 @@ class LittleBrother extends PluginBase{
 
 		$this->protocolStorage = new ProtocolStorage();
 		$this->packetBatchTranslator = new PacketBatchTranslator($this->translator);
-
-		LevelSoundTypeRegistry::loadMappings(
-			json_decode(Filesystem::fileGetContents($this->bedrockDataManager->getDataPath() . "/bedrock/level_sound_id_map.json"), true)
-		);
 
 		$this->getServer()->getPluginManager()->registerEvents(new EventListener($this), $this);
 
