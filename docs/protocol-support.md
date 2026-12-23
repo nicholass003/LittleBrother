@@ -35,6 +35,7 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 | 860      | 1.21.124          | Supported                |
 | 859      | 1.21.120          | Supported                |
 | 844      | 1.21.110          | Supported                |
+| 827      | 1.21.100          | Experimental             |
 
 Experimental protocols may not support all packets, gameplay systems, or runtime mappings. Issues such as desync, visual glitches, missing interactions, or packet incompatibilities may still occur.
 
