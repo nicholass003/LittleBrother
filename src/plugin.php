@@ -28,6 +28,7 @@ use bStats\PocketmineMp\Metrics;
 use CortexPE\Commando\PacketHooker;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
+use Nicholass003\LittleBrother\Convert\Block\BlockTableCache;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
 use Nicholass003\LittleBrother\Convert\Item\ItemRuntimeIdMapper;
@@ -84,7 +85,8 @@ class LittleBrother extends PluginBase{
 		);
 
 		$this->runtimeBlockMapper = new RuntimeBlockMapper(
-			$this->bedrockDataManager
+			$this->bedrockDataManager,
+			new BlockTableCache($this->getDataFolder() . "cache/blocks")
 		);
 
 		$this->itemRuntimeIdMapper = new ItemRuntimeIdMapper(

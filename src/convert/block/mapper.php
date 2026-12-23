@@ -30,12 +30,17 @@ use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\network\mcpe\convert\BlockStateDictionary;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\utils\Filesystem;
+use pocketmine\VersionInfo;
 use function array_fill;
 use function array_filter;
 use function count;
+use function hash;
 use function in_array;
 
 final class RuntimeBlockMapper{
+
+	/** Increase when buildTables() gives a different result, so cached tables are rebuilt. */
+	private const TABLE_VERSION = 1;
 
 	/**
 	 * Maps server runtime ID → client runtime ID.
@@ -59,11 +64,10 @@ final class RuntimeBlockMapper{
 	/** @var array<int, int> */
 	private array $clientFallbackIds = [];
 
-	public function __construct(BedrockDataManager $manager){
-		$serverDict = BlockStateDictionary::loadFromString(
-			Filesystem::fileGetContents($manager->get(ProtocolInfo::CURRENT_PROTOCOL)->canonicalBlockStates()),
-			Filesystem::fileGetContents($manager->get(ProtocolInfo::CURRENT_PROTOCOL)->blockStateMetaMap())
-		);
+	public function __construct(BedrockDataManager $manager, BlockTableCache $cache){
+		[$serverStates, $serverMeta] = $this->readBlockData($manager, ProtocolInfo::CURRENT_PROTOCOL);
+		$serverKey = VersionInfo::VERSION()->getFullVersion(true) . $this->hashBlockData($serverStates, $serverMeta);
+		$serverDict = null;
 
 		foreach(ProtocolVersion::SUPPORTED_PROTOCOLS as $protocol){
 			if($protocol === ProtocolInfo::CURRENT_PROTOCOL || in_array($protocol, ProtocolVersion::LEGACY_PROTOCOLS, true)){
@@ -76,13 +80,43 @@ final class RuntimeBlockMapper{
 				continue;
 			}
 
-			$clientDict = BlockStateDictionary::loadFromString(
-				Filesystem::fileGetContents($manager->get($effectiveProtocol)->canonicalBlockStates()),
-				Filesystem::fileGetContents($manager->get($effectiveProtocol)->blockStateMetaMap())
-			);
+			[$clientStates, $clientMeta] = $this->readBlockData($manager, $effectiveProtocol);
+			$key = self::TABLE_VERSION . $serverKey . $this->hashBlockData($clientStates, $clientMeta);
 
-			$this->buildTables($effectiveProtocol, $serverDict, $clientDict);
+			$tables = $cache->load($effectiveProtocol, $key);
+			if($tables !== null){
+				[$serverToClient, $clientToServer] = $tables;
+				$this->serverToClientTables[$effectiveProtocol] = $serverToClient;
+				$this->clientToServerTables[$effectiveProtocol] = $clientToServer;
+				$this->buildFallbacks($effectiveProtocol, $serverToClient, $clientToServer);
+				continue;
+			}
+
+			$serverDict ??= BlockStateDictionary::loadFromString($serverStates, $serverMeta);
+			$this->buildTables($effectiveProtocol, $serverDict, BlockStateDictionary::loadFromString($clientStates, $clientMeta));
+
+			try{
+				$cache->save($effectiveProtocol, $key, $this->serverToClientTables[$effectiveProtocol], $this->clientToServerTables[$effectiveProtocol]);
+			}catch(\RuntimeException $e){
+				//the tables are still usable, they are only built again on the next start
+				\GlobalLogger::get()->warning("[LittleBrother] Could not cache the block tables of protocol $effectiveProtocol: " . $e->getMessage());
+			}
 		}
+	}
+
+	/**
+	 * @return array{string, string}
+	 */
+	private function readBlockData(BedrockDataManager $manager, int $protocol) : array{
+		$data = $manager->get($protocol);
+		return [
+			Filesystem::fileGetContents($data->canonicalBlockStates()),
+			Filesystem::fileGetContents($data->blockStateMetaMap())
+		];
+	}
+
+	private function hashBlockData(string $states, string $meta) : string{
+		return hash("xxh128", $states) . hash("xxh128", $meta);
 	}
 
 	private function buildTables(int $protocol, BlockStateDictionary $server, BlockStateDictionary $client) : void{
