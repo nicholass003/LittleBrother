@@ -28,6 +28,7 @@ use Nicholass003\Axiom\Axiom;
 use Nicholass003\Axiom\Packet\AddActorPacket;
 use Nicholass003\Axiom\Packet\AddItemActorPacket;
 use Nicholass003\Axiom\Packet\AddPlayerPacket;
+use Nicholass003\Axiom\Packet\CraftingDataPacket;
 use Nicholass003\Axiom\Packet\CreativeContentPacket;
 use Nicholass003\Axiom\Packet\InventoryContentPacket;
 use Nicholass003\Axiom\Packet\InventorySlotPacket;
@@ -45,11 +46,13 @@ use Nicholass003\Axiom\Packet\StartGamePacket;
 use Nicholass003\Axiom\Packet\UpdateBlockPacket;
 use Nicholass003\Axiom\Packet\UpdateBlockSyncedPacket;
 use Nicholass003\Axiom\Packet\UpdateSubChunkBlocksPacket;
+use Nicholass003\Axiom\Packet\VirtualContainerOpenPacket;
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddActorTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddItemActorTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddPlayerTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CraftingDataTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CreativeContentTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryContentTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventorySlotTranslationHandler;
@@ -66,6 +69,7 @@ use Nicholass003\LittleBrother\Protocol\Translator\Runtime\StartGameTranslationH
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\UpdateBlockSyncedTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\UpdateBlockTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\UpdateSubChunkBlocksTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\VirtualContainerOpenTranslationHandler;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
@@ -102,6 +106,7 @@ final class PacketTranslator{
 		$this->packetHandlers[AddActorPacket::ID] = new AddActorTranslationHandler($blockMapper);
 		$this->packetHandlers[AddItemActorPacket::ID] = new AddItemActorTranslationHandler($blockMapper);
 		$this->packetHandlers[AddPlayerPacket::ID] = new AddPlayerTranslationHandler($blockMapper);
+		$this->packetHandlers[CraftingDataPacket::ID] = new CraftingDataTranslationHandler($blockMapper);
 		$this->packetHandlers[CreativeContentPacket::ID] = new CreativeContentTranslationHandler($blockMapper);
 		$this->packetHandlers[InventoryContentPacket::ID] = new InventoryContentTranslationHandler($blockMapper);
 		$this->packetHandlers[InventorySlotPacket::ID] = new InventorySlotTranslationHandler($blockMapper);
@@ -109,6 +114,7 @@ final class PacketTranslator{
 //		$this->packetHandlers[ItemRegistryPacket::ID] = new ItemRegistryTranslationHandler($itemMapper);
 		$this->packetHandlers[MobArmorEquipmentPacket::ID] = new MobArmorEquipmentTranslationHandler($blockMapper);
 		$this->packetHandlers[MobEquipmentPacket::ID] = new MobEquipmentTranslationHandler($blockMapper);
+		$this->packetHandlers[VirtualContainerOpenPacket::ID] = new VirtualContainerOpenTranslationHandler($blockMapper);
 
 		$this->packetHandlers[PlayerListPacket::ID] = new PlayerListTranslationHandler();
 		$this->packetHandlers[PlayerSkinPacket::ID] = new PlayerSkinTranslationHandler();
