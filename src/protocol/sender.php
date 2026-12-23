@@ -62,6 +62,10 @@ class PacketSender implements PacketSenderInterface{
 
 		Debugger::log("PacketSender::send - Intercepted: " . (EncryptionInjector::isHooked($this->session) ? "YES" : "NO"));
 
+		if($payload === ""){
+			return; //no packet of the batch exists in the client's protocol
+		}
+
 		$this->inner->send($payload, $immediate, $receiptId);
 	}
 

@@ -83,6 +83,10 @@ class InterceptEncryptionContext extends EncryptionContext{
 
 		Debugger::log("After translate: " . strlen($translated) . " bytes");
 
+		if($translated === ""){
+			return ""; //PacketSender skips it, so the encryption counter must not advance
+		}
+
 		$encrypted = parent::encrypt($translated);
 
 		Debugger::log("After encrypt: " . strlen($encrypted) . " bytes");

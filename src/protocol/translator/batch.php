@@ -51,6 +51,9 @@ class PacketBatchTranslator{
 		$this->compressor = ZlibCompressor::getInstance();
 	}
 
+	/**
+	 * Returns an empty string when no packet of an outbound batch is left, nothing may be sent then.
+	 */
 	public function translate(int $protocol, string $payload, bool $inbound = false, ?MinecraftVersionNetwork $mc = null) : string{
 		if(strlen($payload) <= 1 || $this->bypassTranslation){
 			return $payload;
@@ -73,6 +76,9 @@ class PacketBatchTranslator{
 		}
 
 		$translated = $this->translateBatch($protocol, $decompressed, $inbound, $mc);
+		if($translated === "" && !$inbound){
+			return "";
+		}
 
 		try{
 			if($compressionId === CompressionAlgorithm::ZLIB->value){
@@ -129,17 +135,17 @@ class PacketBatchTranslator{
 					$mc
 				);
 
-				if($translated !== null){
-					$buffer = $translated;
-					Debugger::log("Packet size after: " . strlen($buffer), $packetId === ProtocolInfo::PLAYER_AUTH_INPUT_PACKET || $packetId === ProtocolInfo::LEVEL_CHUNK_PACKET);
+				if($translated === null){
+					continue; //the other side would misread the bytes of a packet that was not translated
 				}
 
-				$packets[] = $buffer; //TODO: Handle null packets (e.g., if a packet is dropped or not translated)
+				Debugger::log("Packet size after: " . strlen($translated), $packetId === ProtocolInfo::PLAYER_AUTH_INPUT_PACKET || $packetId === ProtocolInfo::LEVEL_CHUNK_PACKET);
+				$packets[] = $translated;
 			}
 
 		}catch(\Throwable $e){
 			Debugger::log("Failed to decode: " . $e->getMessage());
-			return $data;
+			return $inbound ? $data : "";
 		}
 
 		$writer = new ByteBufferWriter();
