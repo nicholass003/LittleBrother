@@ -27,20 +27,26 @@ namespace Nicholass003\LittleBrother\Convert\Block;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Utils\Debugger;
+use pocketmine\data\bedrock\block\BlockStateData;
+use pocketmine\nbt\tag\Tag;
 use pocketmine\network\mcpe\convert\BlockStateDictionary;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\utils\Filesystem;
 use pocketmine\VersionInfo;
+use pocketmine\world\format\io\GlobalBlockStateHandlers;
 use function array_fill;
 use function array_filter;
+use function array_intersect_key;
+use function array_replace;
 use function count;
 use function hash;
 use function in_array;
+use const ARRAY_FILTER_USE_BOTH;
 
 final class RuntimeBlockMapper{
 
 	/** Increase when buildTables() gives a different result, so cached tables are rebuilt. */
-	private const TABLE_VERSION = 1;
+	private const TABLE_VERSION = 2;
 
 	/**
 	 * Maps server runtime ID → client runtime ID.
@@ -93,7 +99,7 @@ final class RuntimeBlockMapper{
 			}
 
 			$serverDict ??= BlockStateDictionary::loadFromString($serverStates, $serverMeta);
-			$this->buildTables($effectiveProtocol, $serverDict, BlockStateDictionary::loadFromString($clientStates, $clientMeta));
+			$this->buildTables($effectiveProtocol, $serverDict, BlockStateDictionary::loadFromString($clientStates, $clientMeta), BlockStateDictionary::loadPaletteFromString($clientStates));
 
 			try{
 				$cache->save($effectiveProtocol, $key, $this->serverToClientTables[$effectiveProtocol], $this->clientToServerTables[$effectiveProtocol]);
@@ -119,34 +125,42 @@ final class RuntimeBlockMapper{
 		return hash("xxh128", $states) . hash("xxh128", $meta);
 	}
 
-	private function buildTables(int $protocol, BlockStateDictionary $server, BlockStateDictionary $client) : void{
+	/**
+	 * @param list<BlockStateData> $clientPalette states of $client with their original version, needed to upgrade them
+	 */
+	private function buildTables(int $protocol, BlockStateDictionary $server, BlockStateDictionary $client, array $clientPalette) : void{
 		$serverStates = $server->getStates();
-		$clientStates = $client->getStates();
 		$serverCount = count($serverStates);
-		$clientCount = count($clientStates);
+		$clientCount = count($clientPalette);
 
 		// null = unmapped. This is critical: 0 is a valid runtime ID (air),
 		// so using 0 as "not found" silently corrupts air block translation.
 		$serverToClient = array_fill(0, $serverCount, null);
 		$clientToServer = array_fill(0, $clientCount, null);
 
+		$upgrader = GlobalBlockStateHandlers::getUpgrader()->getBlockStateUpgrader();
+		$upgradedClientIds = [];
+		foreach($clientPalette as $i => $state){
+			$serverId = $server->lookupStateIdFromData($upgrader->upgrade($state)) ?? $server->lookupStateIdFromData($state);
+			if($serverId !== null){
+				$clientToServer[$i] = $serverId;
+				$upgradedClientIds[$serverId] ??= $i;
+			}
+		}
+
 		for($i = 0; $i < $serverCount; $i++){
 			$state = $server->generateDataFromStateId($i);
 			if($state === null) continue;
 			$clientId = $client->lookupStateIdFromData($state);
+			if($clientId === null || $clientToServer[$clientId] !== $i){
+				$clientId = $upgradedClientIds[$i] ?? $clientId;
+			}
 			if($clientId !== null){
 				$serverToClient[$i] = $clientId;
 			}
 		}
 
-		for($i = 0; $i < $clientCount; $i++){
-			$state = $client->generateDataFromStateId($i);
-			if($state === null) continue;
-			$serverId = $server->lookupStateIdFromData($state);
-			if($serverId !== null){
-				$clientToServer[$i] = $serverId;
-			}
-		}
+		$serverToClient = $this->fillFromBaseStates($server, $serverToClient);
 
 		$this->serverToClientTables[$protocol] = $serverToClient;
 		$this->clientToServerTables[$protocol] = $clientToServer;
@@ -155,6 +169,44 @@ final class RuntimeBlockMapper{
 
 		$mapped = count(array_filter($serverToClient, fn($v) => $v !== null));
 		Debugger::log("RuntimeBlockMapper: protocol=$protocol serverMapped=$mapped/$serverCount");
+	}
+
+	/**
+	 * A property that has only one value in all mapped states of a block does not exist on the client (e.g. the corner
+	 * of stairs). The other states of that block use the client state of the one with that value.
+	 *
+	 * @param array<int, int|null> $serverToClient
+	 *
+	 * @return array<int, int|null>
+	 */
+	private function fillFromBaseStates(BlockStateDictionary $server, array $serverToClient) : array{
+		$mapped = [];
+		$unmapped = [];
+		foreach($server->getStates() as $id => $entry){
+			if($serverToClient[$id] !== null){
+				$mapped[$entry->getStateName()][] = $id;
+			}else{
+				$unmapped[$entry->getStateName()][] = $id;
+			}
+		}
+
+		foreach(array_intersect_key($unmapped, $mapped) as $name => $ids){
+			$fixed = null;
+			foreach($mapped[$name] as $id){
+				$states = $server->generateDataFromStateId($id)?->getStates() ?? [];
+				$fixed ??= $states;
+				$fixed = array_filter($fixed, fn(Tag $tag, string $property) => isset($states[$property]) && $tag->equals($states[$property]), ARRAY_FILTER_USE_BOTH);
+			}
+			foreach($ids as $id){
+				$states = $server->generateDataFromStateId($id)?->getStates() ?? [];
+				$baseId = $server->lookupStateIdFromData(BlockStateData::current($name, array_replace($states, $fixed ?? [])));
+				if($baseId !== null){
+					$serverToClient[$id] = $serverToClient[$baseId];
+				}
+			}
+		}
+
+		return $serverToClient;
 	}
 
 	private function buildFallbacks(int $protocol, array $serverToClient, array $clientToServer) : void{
