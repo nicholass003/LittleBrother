@@ -29,8 +29,10 @@ use Nicholass003\Axiom\Data\Type\Inventory\ReleaseItemTransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\TransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\UseItemOnEntityTransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\UseItemTransactionData;
+use Nicholass003\Axiom\Enum\PredictedResult;
 use Nicholass003\Axiom\Packet\InventoryTransactionPacket;
 use Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use function assert;
 
 class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslationHandler{
@@ -99,7 +101,7 @@ class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslation
 			playerPosition: $data->playerPosition,
 			clickPosition: $data->clickPosition,
 			blockRuntimeId: $this->translateBlockId($data->blockRuntimeId, $protocol, $inbound),
-			clientInteractPrediction: $data->clientInteractPrediction,
+			clientInteractPrediction: $inbound && $protocol < ProtocolVersion::INTERACT_PREDICTION ? PredictedResult::SUCCESS : $data->clientInteractPrediction,
 			clientCooldownState: $data->clientCooldownState
 		);
 	}
