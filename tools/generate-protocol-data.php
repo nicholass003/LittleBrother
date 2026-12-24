@@ -83,6 +83,8 @@ foreach($versions as $protocol => $dataset){
 	$metaPath = "$dir/block_state_meta_map.json";
 	$requiredPath = "$dir/required_item_list.json";
 	$dataDrivenPath = "$dir/data_driven_blocks.nbt";
+	$biomeDefinitionsPath = "$dir/biome_definitions.nbt";
+	$biomeIdMapPath = "$dir/biome_id_map.json";
 
 	/*
 	 * BEDROCK DATA (direct download)
@@ -121,6 +123,29 @@ foreach($versions as $protocol => $dataset){
 			}else{
 				echo "  data_driven_blocks not available for this version, skipping\n";
 			}
+		}
+
+		// only exists up to 1.21.70 (protocol 786), later clients read another format
+		if($protocol <= 786 && !file_exists($biomeDefinitionsPath)){
+			echo "  fetching biome_definitions\n";
+			file_put_contents(
+				$biomeDefinitionsPath,
+				githubFetch("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/biome_definitions.nbt", $token)
+			);
+		}
+
+		// newer clients are close enough to the server's version to know its biomes
+		if($protocol < 844 && !file_exists($biomeIdMapPath)){
+			// does not exist before 1.17.30 (protocol 465)
+			$biomeIdMap = githubFetchOptional("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/biome_id_map.json", $token);
+			echo $biomeIdMap !== null ? "  fetching biome_id_map\n" : "  generating biome_id_map\n";
+			file_put_contents(
+				$biomeIdMapPath,
+				$biomeIdMap ?? json_encode(generateBiomeIdMap(
+					$biomeDefinitionsPath,
+					githubFetch("https://raw.githubusercontent.com/axolotl-pm/BedrockData/bedrock-1.17.30/biome_id_map.json", $token)
+				), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)
+			);
 		}
 
 	}else{
@@ -254,6 +279,16 @@ function convertPaletteToCanonical(string $paletteData) : string{
 	}
 
 	return (new NetworkNbtSerializer())->writeMultiple($block_states);
+}
+
+/**
+ * @return array<string, int>
+ */
+function generateBiomeIdMap(string $definitionsPath, string $oldestIdMap) : array{
+	$definitions = (new NetworkNbtSerializer())->read(file_get_contents($definitionsPath))->mustGetCompoundTag();
+	$ids = json_decode($oldestIdMap, true, flags: JSON_THROW_ON_ERROR);
+
+	return array_intersect_key($ids, $definitions->getValue());
 }
 
 function generateMetaMap(string $nbtPath) : array {

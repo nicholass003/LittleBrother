@@ -123,6 +123,7 @@ Downloads the required Bedrock protocol data from **axolotl-pm/BedrockData**.
 * `canonical_block_states.nbt`
 * `block_state_meta_map.json`
 * `required_item_list.json`
+* `biome_id_map.json` (protocols before 844) and `biome_definitions.nbt` (protocols up to 786)
 * `data_driven_blocks.nbt` (since protocol 2193 / 1.26.50, versions without it are skipped)
 
 Stored per protocol version inside:
