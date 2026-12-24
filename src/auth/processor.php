@@ -24,7 +24,14 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Auth;
 
+use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\LittleBrother;
 use pocketmine\entity\InvalidSkinException;
+use pocketmine\event\player\PlayerPreLoginEvent;
+use pocketmine\lang\KnownTranslationFactory;
+use pocketmine\lang\Translatable;
+use pocketmine\network\mcpe\auth\ProcessOpenIdLoginTask;
+use pocketmine\network\mcpe\auth\ProcessSelfSignedLoginTask;
 use pocketmine\network\mcpe\JwtException;
 use pocketmine\network\mcpe\JwtUtils;
 use pocketmine\network\mcpe\NetworkSession;
@@ -36,14 +43,14 @@ use pocketmine\network\mcpe\protocol\types\login\clientdata\ClientDataToSkinData
 use pocketmine\player\Player;
 use pocketmine\player\PlayerInfo;
 use pocketmine\player\XboxLivePlayerInfo;
+use pocketmine\Server;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
-use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
-use Nicholass003\LittleBrother\LittleBrother;
 use function base64_decode;
 use function chr;
 use function gettype;
 use function is_object;
+use function is_string;
 use function json_decode;
 use function json_encode;
 use function md5;
@@ -76,22 +83,19 @@ final class LoginProcessor{
 
 		$mapper = self::createMapper();
 
+		$keyId = null;
 		$authInfo = $mapper->map(
 			$authInfoJson,
 			new AuthenticationInfo()
 		);
 
 		try{
-			[, $authClaims] = JwtUtils::parse($authInfo->Token);
+			[$authHeader, $authClaims] = JwtUtils::parse($authInfo->Token);
 		}catch(JwtException $e){
 			throw new \RuntimeException(
 				"Failed parsing auth token: " . $e->getMessage()
 			);
 		}
-
-		$authenticated = false;
-		$authRequired = true;
-		$clientPublicKey = null;
 
 		if($authInfo->AuthenticationType === AuthenticationType::FULL->value){
 			$username = (string) $authClaims["xname"];
@@ -107,7 +111,10 @@ final class LoginProcessor{
 				throw new \RuntimeException("Invalid self-signed key");
 			}
 
-			$authenticated = true;
+			$keyId = $authHeader["kid"] ?? null;
+			if(!is_string($keyId)){
+				throw new \RuntimeException("Missing authentication key ID");
+			}
 
 		}elseif($authInfo->AuthenticationType === AuthenticationType::SELF_SIGNED->value){
 			$username = (string) $authClaims["xname"];
@@ -192,33 +199,94 @@ final class LoginProcessor{
 		return new AuthResult(
 			$playerInfo,
 			$clientClaims,
-			$authenticated,
-			$authRequired,
+			$authInfo->Token,
+			$packet->clientDataJwt,
 			$clientPublicKey,
+			$keyId,
 			$minecraftVersion
 		);
 	}
 
-	public static function complete(NetworkSession $session, AuthResult $result) : void{
+	private static function checkAccess(Server $server, NetworkSession $session, PlayerInfo $info) : ?bool{
+		$network = $server->getNetwork();
+		$network->getSessionManager()->markLoginReceived($session); //only marked sessions count towards the player limit
+
+		$name = $info->getUsername();
+		$event = new PlayerPreLoginEvent($info, $session->getIp(), $session->getPort(), $server->requiresAuthentication());
+		if($network->getValidConnectionCount() > $server->getMaxPlayers()){
+			$event->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_SERVER_FULL, KnownTranslationFactory::disconnectionScreen_serverFull());
+		}
+		if(!$server->isWhitelisted($name)){
+			$event->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_SERVER_WHITELISTED, KnownTranslationFactory::pocketmine_disconnect_whitelisted());
+		}
+
+		$nameBan = $server->getNameBans()->getEntry($name);
+		$ipBan = $server->getIPBans()->getEntry($session->getIp());
+		if($nameBan !== null){
+			$reason = $nameBan->getReason();
+			$event->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_BANNED, $reason === "" ? KnownTranslationFactory::pocketmine_disconnect_ban_noReason() : KnownTranslationFactory::pocketmine_disconnect_ban($reason));
+		}elseif($ipBan !== null){
+			$reason = $ipBan->getReason();
+			$event->setKickFlag(PlayerPreLoginEvent::KICK_FLAG_BANNED, KnownTranslationFactory::pocketmine_disconnect_ban($reason !== "" ? $reason : KnownTranslationFactory::pocketmine_disconnect_ban_ip()));
+		}
+
+		$event->call();
+		if(!$event->isAllowed()){
+			$session->disconnect($event->getFinalDisconnectReason(), $event->getFinalDisconnectScreenMessage());
+			return null;
+		}
+
+		return $event->isAuthRequired();
+	}
+
+	public static function verify(NetworkSession $session, AuthResult $result) : void{
+		$server = Server::getInstance();
+		$authRequired = self::checkAccess($server, $session, $result->playerInfo);
+		if($authRequired === null){
+			return;
+		}
+
+		$session->setHandler(null); //drop packets received during login verification
+
+		$onCompletion = static function(bool $authenticated, bool $authRequired, Translatable|string|null $error, ?string $clientPublicKey) use ($session, $result) : void{
+			self::complete($session, $result, $authenticated, $authRequired, $error, $clientPublicKey);
+		};
+
+		$keyId = $result->keyId;
+		if($keyId === null){
+			$server->getAsyncPool()->submitTask(new ProcessSelfSignedLoginTask($result->token, $result->clientPublicKey, $result->clientDataJwt, $authRequired, $onCompletion));
+			return;
+		}
+
+		$server->getAuthKeyProvider()->getKey($keyId)->onCompletion(
+			static function(array $issuerAndKey) use ($server, $result, $authRequired, $onCompletion) : void{
+				[$issuer, $mojangPublicKey] = $issuerAndKey;
+				$server->getAsyncPool()->submitTask(new ProcessOpenIdLoginTask($result->token, $issuer, $mojangPublicKey, $result->clientDataJwt, $authRequired, $onCompletion));
+			},
+			static fn() => $onCompletion(false, $authRequired, "Unrecognized authentication key ID: $keyId", null)
+		);
+	}
+
+	private static function complete(NetworkSession $session, AuthResult $result, bool $authenticated, bool $authRequired, Translatable|string|null $error, ?string $clientPublicKey) : void{
+		if(!$session->isConnected()){
+			return;
+		}
+
 		$reflection = new \ReflectionObject($session);
 
 		$infoProperty = $reflection->getProperty("info");
 		$infoProperty->setAccessible(true);
 		$infoProperty->setValue($session, $result->playerInfo);
 
-		$connectedProperty = $reflection->getProperty("connected");
-		$connectedProperty->setAccessible(true);
-		$connectedProperty->setValue($session, true);
-
 		$authMethod = $reflection->getMethod("setAuthenticationStatus");
 		$authMethod->setAccessible(true);
 
 		$authMethod->invoke(
 			$session,
-			$result->authenticated,
-			$result->authRequired,
-			null,
-			$result->clientPublicKey
+			$authenticated,
+			$authRequired,
+			$error,
+			$clientPublicKey
 		);
 
 		if($result->minecraftVersion !== null){

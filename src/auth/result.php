@@ -24,17 +24,18 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Auth;
 
-use pocketmine\player\PlayerInfo;
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use pocketmine\player\PlayerInfo;
 
 final class AuthResult{
 
 	public function __construct(
 		public readonly PlayerInfo $playerInfo,
 		public readonly array $clientData,
-		public readonly bool $authenticated,
-		public readonly bool $authRequired,
-		public readonly ?string $clientPublicKey,
+		public readonly string $token,
+		public readonly string $clientDataJwt,
+		public readonly string $clientPublicKey,
+		public readonly ?string $keyId,
 		public readonly ?MinecraftVersionNetwork $minecraftVersion
 	){}
 }

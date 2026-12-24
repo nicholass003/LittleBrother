@@ -34,6 +34,7 @@ use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\event\server\DataPacketSendEvent;
 use pocketmine\network\mcpe\cache\StaticPacketCache;
+use pocketmine\network\mcpe\handler\LoginPacketHandler;
 use pocketmine\network\mcpe\NetworkSession;
 use pocketmine\network\mcpe\protocol\LoginPacket;
 use pocketmine\network\mcpe\protocol\PlayerAuthInputPacket;
@@ -59,9 +60,12 @@ class EventListener implements Listener{
 		Debugger::debug("Receive " . $packet->getName(), $packet instanceof PlayerAuthInputPacket);
 		if($packet instanceof LoginPacket){
 			$event->cancel();
+			if(!$session->getHandler() instanceof LoginPacketHandler){
+				return; //only one login per session
+			}
 			try{
 				$result = LoginProcessor::process($session, $packet);
-				LoginProcessor::complete($session, $result);
+				LoginProcessor::verify($session, $result);
 			}catch(\Throwable $e){
 				$session->disconnect("Login failed: " . $e->getMessage());
 			}
