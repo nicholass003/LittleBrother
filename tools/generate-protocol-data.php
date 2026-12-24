@@ -98,11 +98,10 @@ foreach($versions as $protocol => $dataset){
 		}
 
 		if(!file_exists($metaPath)){
-			echo "  fetching block_state_meta_map\n";
-			file_put_contents(
-				$metaPath,
-				githubFetch("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/block_state_meta_map.json", $token)
-			);
+			// does not exist before 1.19.10 (protocol 534)
+			$metaMap = githubFetchOptional("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/block_state_meta_map.json", $token);
+			echo $metaMap !== null ? "  fetching block_state_meta_map\n" : "  generating block_state_meta_map\n";
+			file_put_contents($metaPath, $metaMap ?? json_encode(generateMetaMap($canonicalPath), JSON_THROW_ON_ERROR));
 		}
 
 		if(!file_exists($requiredPath)){
