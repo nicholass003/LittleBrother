@@ -26,8 +26,13 @@ namespace Nicholass003\LittleBrother\Protocol;
 
 use pocketmine\event\Listener;
 use pocketmine\event\server\DataPacketReceiveEvent;
+use pocketmine\math\Vector3;
+use pocketmine\network\mcpe\NetworkSession;
+use pocketmine\network\mcpe\protocol\InventoryTransactionPacket;
 use pocketmine\network\mcpe\protocol\PlayerActionPacket;
+use pocketmine\network\mcpe\protocol\types\inventory\UseItemTransactionData;
 use pocketmine\network\mcpe\protocol\types\PlayerAction;
+use pocketmine\player\Player;
 
 final class OlderClientActions implements Listener{
 
@@ -37,13 +42,19 @@ final class OlderClientActions implements Listener{
 
 	public function onDataPacketReceive(DataPacketReceiveEvent $event) : void{
 		$packet = $event->getPacket();
-		if(!$packet instanceof PlayerActionPacket){
+		if(!$packet instanceof PlayerActionPacket && !$packet instanceof InventoryTransactionPacket){
 			return;
 		}
 		$session = $event->getOrigin();
 		$protocol = $this->storage->get($session);
 		$player = $session->getPlayer();
 		if($protocol === null || $protocol >= ProtocolVersion::FLYING_INPUT || $player === null || !$player->isConnected()){
+			return;
+		}
+		if($packet instanceof InventoryTransactionPacket){
+			if($protocol < ProtocolVersion::BLOCK_ACTIONS && $packet->trData instanceof UseItemTransactionData && $packet->trData->getActionType() === UseItemTransactionData::ACTION_BREAK_BLOCK){
+				$this->breakBlock($session, $player, $packet->trData); //the packet is not cancelled, its predictions are checked afterwards
+			}
 			return;
 		}
 
@@ -67,6 +78,18 @@ final class OlderClientActions implements Listener{
 		if(!$accepted){
 			$player->sendData([$player]);
 			$session->syncAbilities($player);
+		}
+	}
+
+	private function breakBlock(NetworkSession $session, Player $player, UseItemTransactionData $data) : void{
+		$player->selectHotbarSlot($data->getHotbarSlot());
+		$block = $data->getBlockPosition();
+		$position = new Vector3($block->getX(), $block->getY(), $block->getZ());
+		if($player->breakBlock($position)){
+			return;
+		}
+		foreach($player->getWorld()->createBlockUpdatePackets([$position, ...$position->sidesArray()]) as $update){
+			$session->sendDataPacket($update);
 		}
 	}
 }
