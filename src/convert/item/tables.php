@@ -27,6 +27,8 @@ use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use pocketmine\data\bedrock\block\BlockStateData;
+use pocketmine\data\bedrock\item\BlockItemIdMap;
+use pocketmine\inventory\CreativeInventory;
 use pocketmine\network\mcpe\convert\TypeConverter;
 use pocketmine\utils\Filesystem;
 use pocketmine\world\format\io\GlobalItemDataHandlers;
@@ -46,6 +48,9 @@ final class ItemTableManager{
 
 	/** @var array<int, int> */
 	private array $placeholderBlockIds = [];
+
+	/** @var array<int, array<int, int>>|null */
+	private ?array $creativeBlockIds = null;
 
 	public function __construct(
 		private BedrockDataManager $dataManager,
@@ -70,6 +75,40 @@ final class ItemTableManager{
 			array_values(TypeConverter::getInstance()->getItemTypeDictionary()->getEntries()),
 			GlobalItemDataHandlers::getUpgrader()->getIdMetaUpgrader()
 		);
+	}
+
+	private function getServerBlockName(int $serverId) : ?string{
+		try{
+			$name = TypeConverter::getInstance()->getItemTypeDictionary()->fromIntId($serverId);
+		}catch(\InvalidArgumentException){
+			return null;
+		}
+		return BlockItemIdMap::getInstance()->lookupBlockId($name);
+	}
+
+	public function isBlockItem(int $serverId) : bool{
+		return $this->getServerBlockName($serverId) !== null;
+	}
+
+	public function getServerBlockId(int $serverId, int $meta) : ?int{
+		$name = $this->getServerBlockName($serverId);
+		if($name === null){
+			return null;
+		}
+		//not every item uses the first state of its block, like torches
+		$this->creativeBlockIds ??= $this->buildCreativeBlockIds();
+		return $this->creativeBlockIds[$serverId][$meta]
+			?? TypeConverter::getInstance()->getBlockTranslator()->getBlockStateDictionary()->lookupStateIdFromIdMeta($name, $meta);
+	}
+
+	/** @return array<int, array<int, int>> */
+	private function buildCreativeBlockIds() : array{
+		$ids = [];
+		foreach(CreativeInventory::getInstance()->getAll() as $item){
+			$stack = TypeConverter::getInstance()->coreItemStackToNet($item);
+			$ids[$stack->getId()][$stack->getMeta()] ??= $stack->getBlockRuntimeId();
+		}
+		return $ids;
 	}
 
 	public function getPlaceholderBlockId(int $protocol) : int{

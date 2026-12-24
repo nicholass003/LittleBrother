@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
 use Nicholass003\Axiom\Data\Type\Inventory\NetworkInventoryAction;
+use Nicholass003\Axiom\Data\Type\Inventory\NormalTransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\ReleaseItemTransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\TransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\UseItemOnEntityTransactionData;
@@ -50,6 +51,7 @@ class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslation
 
 	private function translateTransactionData(TransactionData $trData, int $protocol, bool $inbound) : TransactionData{
 		return match(true){
+			$trData instanceof NormalTransactionData => new NormalTransactionData($this->translateActions($trData->actions, $protocol, $inbound)),
 			$trData instanceof ReleaseItemTransactionData => $this->translateReleaseItem($trData, $protocol, $inbound),
 			$trData instanceof UseItemOnEntityTransactionData => $this->translateUseItemOnEntity($trData, $protocol, $inbound),
 			$trData instanceof UseItemTransactionData => $this->translateUseItem($trData, $protocol, $inbound),

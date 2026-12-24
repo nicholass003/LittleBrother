@@ -28,9 +28,12 @@ use Nicholass003\Axiom\Data\Type\ItemStack;
 use Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
 use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Protocol\Translator\RuntimePacketHandler;
 
 abstract class RuntimeIdTranslationHandler implements RuntimePacketHandler{
+
+	private const NO_BLOCK = 0;
 
 	public function __construct(
 		protected RuntimeBlockMapper $blockMapper,
@@ -58,19 +61,29 @@ abstract class RuntimeIdTranslationHandler implements RuntimePacketHandler{
 
 	protected function translateItemStack(ItemStack $stack, int $protocol, bool $inbound) : ItemStack{
 		$table = $this->itemTables->get($protocol);
+		$serverId = $inbound && $table !== null ? $table->clientToServer($stack->id, $stack->meta)[0] : $stack->id;
+		//0 is a block of its own as well
+		$translateBlockId = fn(int $blockRuntimeId) : int => $blockRuntimeId === self::NO_BLOCK && !$this->itemTables->isBlockItem($serverId) ?
+			self::NO_BLOCK :
+			$this->translateBlockId($blockRuntimeId, $protocol, $inbound);
 		if($table !== null){
-			return $table->translateStack(
-				$stack,
-				$inbound,
-				fn(int $blockRuntimeId) : int => $this->translateBlockId($blockRuntimeId, $protocol, $inbound),
-				$this->itemTables->getPlaceholderBlockId($protocol)
+			$translated = $table->translateStack($stack, $inbound, $translateBlockId, $this->itemTables->getPlaceholderBlockId($protocol));
+			if(!$inbound || $protocol >= ProtocolVersion::ITEM_BLOCK_IDS){
+				return $translated;
+			}
+			return new ItemStack(
+				$translated->id,
+				$translated->meta,
+				$translated->count,
+				$this->itemTables->getServerBlockId($translated->id, $translated->meta) ?? self::NO_BLOCK,
+				$translated->rawExtraData
 			);
 		}
 		return new ItemStack(
 			$stack->id,
 			$stack->meta,
 			$stack->count,
-			$this->translateBlockId($stack->blockRuntimeId, $protocol, $inbound),
+			$translateBlockId($stack->blockRuntimeId),
 			$stack->rawExtraData
 		);
 	}
