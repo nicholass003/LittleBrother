@@ -60,6 +60,7 @@ use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryContentTrans
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventorySlotTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryTransactionTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\ItemRegistryTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\ItemTableTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelChunkRuntimeHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelEventPacketHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelSoundEventPacketHandler;
@@ -103,30 +104,32 @@ final class PacketTranslator{
 	private function registerHandlers() : void{
 		$blockMapper = $this->plugin->getRuntimeBlockMapper();
 		$itemMapper = $this->plugin->getItemRuntimeIdMapper();
+		$itemTables = $this->plugin->getItemTableManager();
 		$chunkTranslator = $this->plugin->getChunkTranslator();
 
-		$this->packetHandlers[AddActorPacket::ID] = new AddActorTranslationHandler($blockMapper);
-		$this->packetHandlers[AddItemActorPacket::ID] = new AddItemActorTranslationHandler($blockMapper);
-		$this->packetHandlers[AddPlayerPacket::ID] = new AddPlayerTranslationHandler($blockMapper);
-		$this->packetHandlers[CraftingDataPacket::ID] = new CraftingDataTranslationHandler($blockMapper);
-		$this->packetHandlers[CreativeContentPacket::ID] = new CreativeContentTranslationHandler($blockMapper);
-		$this->packetHandlers[InventoryContentPacket::ID] = new InventoryContentTranslationHandler($blockMapper);
-		$this->packetHandlers[InventorySlotPacket::ID] = new InventorySlotTranslationHandler($blockMapper);
-		$this->packetHandlers[InventoryTransactionPacket::ID] = new InventoryTransactionTranslationHandler($blockMapper);
+		$this->packetHandlers[AddActorPacket::ID] = new AddActorTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[AddItemActorPacket::ID] = new AddItemActorTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[AddPlayerPacket::ID] = new AddPlayerTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[CraftingDataPacket::ID] = new CraftingDataTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[CreativeContentPacket::ID] = new CreativeContentTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[InventoryContentPacket::ID] = new InventoryContentTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[InventorySlotPacket::ID] = new InventorySlotTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[InventoryTransactionPacket::ID] = new InventoryTransactionTranslationHandler($blockMapper, $itemTables);
 //		$this->packetHandlers[ItemRegistryPacket::ID] = new ItemRegistryTranslationHandler($itemMapper);
-		$this->packetHandlers[MobArmorEquipmentPacket::ID] = new MobArmorEquipmentTranslationHandler($blockMapper);
-		$this->packetHandlers[MobEquipmentPacket::ID] = new MobEquipmentTranslationHandler($blockMapper);
-		$this->packetHandlers[VirtualContainerOpenPacket::ID] = new VirtualContainerOpenTranslationHandler($blockMapper);
+		$this->packetHandlers[ItemRegistryPacket::ID] = new ItemTableTranslationHandler($itemTables);
+		$this->packetHandlers[MobArmorEquipmentPacket::ID] = new MobArmorEquipmentTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[MobEquipmentPacket::ID] = new MobEquipmentTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[VirtualContainerOpenPacket::ID] = new VirtualContainerOpenTranslationHandler($blockMapper, $itemTables);
 
 		$this->packetHandlers[PlayerListPacket::ID] = new PlayerListTranslationHandler();
 		$this->packetHandlers[PlayerSkinPacket::ID] = new PlayerSkinTranslationHandler();
-		$this->packetHandlers[StartGamePacket::ID] = new StartGameTranslationHandler($this->plugin->getBedrockDataManager());
+		$this->packetHandlers[StartGamePacket::ID] = new StartGameTranslationHandler($this->plugin->getBedrockDataManager(), $itemTables);
 
-		$this->packetHandlers[LevelEventPacket::ID] = new LevelEventPacketHandler($blockMapper);
-		$this->packetHandlers[LevelSoundEventPacket::ID] = new LevelSoundEventPacketHandler($blockMapper);
-		$this->packetHandlers[UpdateBlockPacket::ID] = new UpdateBlockTranslationHandler($blockMapper);
-		$this->packetHandlers[UpdateBlockSyncedPacket::ID] = new UpdateBlockSyncedTranslationHandler($blockMapper);
-		$this->packetHandlers[UpdateSubChunkBlocksPacket::ID] = new UpdateSubChunkBlocksTranslationHandler($blockMapper);
+		$this->packetHandlers[LevelEventPacket::ID] = new LevelEventPacketHandler($blockMapper, $itemTables);
+		$this->packetHandlers[LevelSoundEventPacket::ID] = new LevelSoundEventPacketHandler($blockMapper, $itemTables);
+		$this->packetHandlers[UpdateBlockPacket::ID] = new UpdateBlockTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[UpdateBlockSyncedPacket::ID] = new UpdateBlockSyncedTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[UpdateSubChunkBlocksPacket::ID] = new UpdateSubChunkBlocksTranslationHandler($blockMapper, $itemTables);
 
 		$this->packetHandlers[BiomeDefinitionListPacket::ID] = new BiomeDefinitionListTranslationHandler($this->plugin->getBiomeTranslator());
 		$this->packetHandlers[LevelChunkPacket::ID] = new LevelChunkRuntimeHandler($chunkTranslator);

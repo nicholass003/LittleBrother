@@ -28,6 +28,7 @@ use Nicholass003\Axiom\Data\Type\BlockPaletteEntry;
 use Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\Axiom\Packet\StartGamePacket;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
+use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
 use Nicholass003\LittleBrother\Protocol\Translator\RuntimePacketHandler;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\nbt\tag\CompoundTag;
@@ -50,11 +51,17 @@ class StartGameTranslationHandler implements RuntimePacketHandler{
 	private array $clientVanillaPalettes = [];
 
 	public function __construct(
-		private BedrockDataManager $dataManager
+		private BedrockDataManager $dataManager,
+		private ItemTableManager $itemTables
 	){}
 
 	public function translate(int $protocol, Packet $packet, bool $inbound) : void{
 		assert($packet instanceof StartGamePacket);
+
+		$itemTable = $this->itemTables->get($protocol);
+		if($itemTable !== null){
+			$packet->itemTable = $itemTable->getTableEntries();
+		}
 
 		$before = count($packet->blockPalette);
 		$mode = "kept";

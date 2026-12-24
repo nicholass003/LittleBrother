@@ -24,14 +24,17 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
+use Nicholass003\Axiom\Data\Type\ItemStack;
 use Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
+use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
 use Nicholass003\LittleBrother\Protocol\Translator\RuntimePacketHandler;
 
 abstract class RuntimeIdTranslationHandler implements RuntimePacketHandler{
 
 	public function __construct(
-		protected RuntimeBlockMapper $blockMapper
+		protected RuntimeBlockMapper $blockMapper,
+		protected ItemTableManager $itemTables
 	){}
 
 	/**
@@ -51,5 +54,24 @@ abstract class RuntimeIdTranslationHandler implements RuntimePacketHandler{
 	 */
 	protected function translateBlockId(int $blockRuntimeId, int $protocol, bool $inbound) : int{
 		return $inbound ? $this->blockMapper->clientToServer($protocol, $blockRuntimeId) : $this->blockMapper->serverToClient($protocol, $blockRuntimeId);
+	}
+
+	protected function translateItemStack(ItemStack $stack, int $protocol, bool $inbound) : ItemStack{
+		$table = $this->itemTables->get($protocol);
+		if($table !== null){
+			return $table->translateStack(
+				$stack,
+				$inbound,
+				fn(int $blockRuntimeId) : int => $this->translateBlockId($blockRuntimeId, $protocol, $inbound),
+				$this->itemTables->getPlaceholderBlockId($protocol)
+			);
+		}
+		return new ItemStack(
+			$stack->id,
+			$stack->meta,
+			$stack->count,
+			$this->translateBlockId($stack->blockRuntimeId, $protocol, $inbound),
+			$stack->rawExtraData
+		);
 	}
 }

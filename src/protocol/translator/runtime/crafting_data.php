@@ -26,32 +26,48 @@ namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
 use Nicholass003\Axiom\Data\Type\ItemStack;
 use Nicholass003\Axiom\Data\Type\Recipe\FurnaceRecipe;
+use Nicholass003\Axiom\Data\Type\Recipe\IntIdMetaItemDescriptor;
+use Nicholass003\Axiom\Data\Type\Recipe\RecipeIngredient;
 use Nicholass003\Axiom\Data\Type\Recipe\RecipeWithTypeId;
 use Nicholass003\Axiom\Data\Type\Recipe\ShapedRecipe;
 use Nicholass003\Axiom\Data\Type\Recipe\ShapelessRecipe;
 use Nicholass003\Axiom\Data\Type\Recipe\SmithingTransformRecipe;
+use Nicholass003\Axiom\Data\Type\Recipe\SmithingTrimRecipe;
+use Nicholass003\Axiom\Data\Type\Recipe\StringIdMetaItemDescriptor;
 use Nicholass003\Axiom\Packet\CraftingDataPacket;
 use Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\Convert\Item\ItemTable;
+use function array_map;
+use function array_merge;
+use function array_values;
 use function assert;
 
 class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
+
+	private const WILDCARD_META = 32767;
 
 	public function translate(int $protocol, Packet $packet, bool $inbound) : void{
 		assert($packet instanceof CraftingDataPacket);
 
 		$recipes = [];
+		$table = $this->itemTables->get($protocol);
 		foreach($packet->recipesWithTypeIds as $recipe){
+			if($table !== null && !$this->isKnown($recipe, $table)){
+				continue;
+			}
 			$recipes[] = $this->translateRecipe($recipe, $protocol, $inbound);
 		}
 		$packet->recipesWithTypeIds = $recipes;
 	}
 
 	private function translateRecipe(RecipeWithTypeId $recipe, int $protocol, bool $inbound) : RecipeWithTypeId{
+		$table = $this->itemTables->get($protocol);
+		$translate = fn(RecipeIngredient $ingredient) : RecipeIngredient => $this->translateIngredient($ingredient, $table);
 		return match(true){
 			$recipe instanceof ShapelessRecipe => new ShapelessRecipe(
 				$recipe->typeId,
 				$recipe->recipeId,
-				$recipe->inputs,
+				array_map($translate, $recipe->inputs),
 				$this->translateStacks($recipe->outputs, $protocol, $inbound),
 				$recipe->uuid,
 				$recipe->blockName,
@@ -62,7 +78,7 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 			$recipe instanceof ShapedRecipe => new ShapedRecipe(
 				$recipe->typeId,
 				$recipe->recipeId,
-				$recipe->input,
+				array_map(static fn(array $row) : array => array_map($translate, $row), $recipe->input),
 				$this->translateStacks($recipe->output, $protocol, $inbound),
 				$recipe->uuid,
 				$recipe->blockName,
@@ -74,22 +90,39 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 			$recipe instanceof SmithingTransformRecipe => new SmithingTransformRecipe(
 				$recipe->typeId,
 				$recipe->recipeId,
-				$recipe->template,
-				$recipe->input,
-				$recipe->addition,
-				$this->translateStack($recipe->output, $protocol, $inbound),
+				$translate($recipe->template),
+				$translate($recipe->input),
+				$translate($recipe->addition),
+				$this->translateItemStack($recipe->output, $protocol, $inbound),
 				$recipe->blockName,
 				$recipe->recipeNetId
 			),
-			$recipe instanceof FurnaceRecipe => new FurnaceRecipe(
+			$recipe instanceof SmithingTrimRecipe => new SmithingTrimRecipe(
 				$recipe->typeId,
-				$recipe->inputId,
-				$recipe->inputMeta,
-				$this->translateStack($recipe->result, $protocol, $inbound),
-				$recipe->blockName
+				$recipe->recipeId,
+				$translate($recipe->template),
+				$translate($recipe->input),
+				$translate($recipe->addition),
+				$recipe->blockName,
+				$recipe->recipeNetId
 			),
+			$recipe instanceof FurnaceRecipe => $this->translateFurnaceRecipe($recipe, $protocol, $inbound, $table),
 			default => $recipe,
 		};
+	}
+
+	private function translateFurnaceRecipe(FurnaceRecipe $recipe, int $protocol, bool $inbound, ?ItemTable $table) : FurnaceRecipe{
+		[$inputId, $inputMeta] = [$recipe->inputId, $recipe->inputMeta];
+		if($table !== null){
+			[$inputId, $inputMeta] = $table->translateIngredient($inputId, $inputMeta ?? self::WILDCARD_META);
+		}
+		return new FurnaceRecipe(
+			$recipe->typeId,
+			$inputId,
+			$inputMeta,
+			$this->translateItemStack($recipe->result, $protocol, $inbound),
+			$recipe->blockName
+		);
 	}
 
 	/**
@@ -99,18 +132,46 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 	private function translateStacks(array $stacks, int $protocol, bool $inbound) : array{
 		$result = [];
 		foreach($stacks as $stack){
-			$result[] = $this->translateStack($stack, $protocol, $inbound);
+			$result[] = $this->translateItemStack($stack, $protocol, $inbound);
 		}
 		return $result;
 	}
 
-	private function translateStack(ItemStack $stack, int $protocol, bool $inbound) : ItemStack{
-		return new ItemStack(
-			$stack->id,
-			$stack->meta,
-			$stack->count,
-			$this->translateBlockId($stack->blockRuntimeId, $protocol, $inbound),
-			$stack->rawExtraData
-		);
+	private function translateIngredient(RecipeIngredient $ingredient, ?ItemTable $table) : RecipeIngredient{
+		$descriptor = $ingredient->descriptor;
+		if($table === null || !$descriptor instanceof StringIdMetaItemDescriptor){
+			return $ingredient;
+		}
+		$serverId = $table->getServerId($descriptor->id);
+		if($serverId === null){
+			return $ingredient;
+		}
+		return new RecipeIngredient(new IntIdMetaItemDescriptor(...$table->translateIngredient($serverId, $descriptor->meta)), $ingredient->count);
+	}
+
+	private function isKnown(RecipeWithTypeId $recipe, ItemTable $table) : bool{
+		[$ingredients, $results] = match(true){
+			$recipe instanceof ShapelessRecipe => [$recipe->inputs, $recipe->outputs],
+			$recipe instanceof ShapedRecipe => [array_merge(...array_values($recipe->input)), $recipe->output],
+			$recipe instanceof SmithingTransformRecipe => [[$recipe->template, $recipe->input, $recipe->addition], [$recipe->output]],
+			$recipe instanceof SmithingTrimRecipe => [[$recipe->template, $recipe->input, $recipe->addition], []],
+			$recipe instanceof FurnaceRecipe => [[], [$recipe->result]],
+			default => [[], []]
+		};
+		foreach($ingredients as $ingredient){
+			$descriptor = $ingredient->descriptor;
+			if($descriptor instanceof StringIdMetaItemDescriptor){
+				$serverId = $table->getServerId($descriptor->id);
+				if($serverId === null || !$table->isKnown($serverId)){
+					return false;
+				}
+			}
+		}
+		foreach($results as $stack){
+			if(!$table->isKnown($stack->id)){
+				return false;
+			}
+		}
+		return !$recipe instanceof FurnaceRecipe || $table->isKnown($recipe->inputId);
 	}
 }

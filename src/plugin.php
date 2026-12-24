@@ -32,6 +32,7 @@ use Nicholass003\LittleBrother\Convert\BiomeTranslator;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
 use Nicholass003\LittleBrother\Convert\Item\ItemRuntimeIdMapper;
+use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyNetworkInterface;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyTransport;
 use Nicholass003\LittleBrother\Protocol\ProtocolStorage;
@@ -62,6 +63,7 @@ class LittleBrother extends PluginBase{
 	private ChunkTranslator $chunkTranslator;
 	private BedrockDataManager $bedrockDataManager;
 	private ItemRuntimeIdMapper $itemRuntimeIdMapper;
+	private ItemTableManager $itemTableManager;
 	private BiomeTranslator $biomeTranslator;
 	private PacketBatchTranslator $packetBatchTranslator;
 	private RuntimeBlockMapper $runtimeBlockMapper;
@@ -93,6 +95,11 @@ class LittleBrother extends PluginBase{
 
 		$this->itemRuntimeIdMapper = new ItemRuntimeIdMapper(
 			$this->bedrockDataManager
+		);
+
+		$this->itemTableManager = new ItemTableManager(
+			$this->bedrockDataManager,
+			$this->runtimeBlockMapper
 		);
 
 		$this->biomeTranslator = new BiomeTranslator(
@@ -179,6 +186,7 @@ class LittleBrother extends PluginBase{
 	public function getChunkTranslator() : ChunkTranslator{ return $this->chunkTranslator; }
 	public function getBedrockDataManager() : BedrockDataManager{ return $this->bedrockDataManager; }
 	public function getItemRuntimeIdMapper() : ItemRuntimeIdMapper{ return $this->itemRuntimeIdMapper; }
+	public function getItemTableManager() : ItemTableManager{ return $this->itemTableManager; }
 	public function getBiomeTranslator() : BiomeTranslator{ return $this->biomeTranslator; }
 	public function getPacketBatchTranslator() : PacketBatchTranslator{ return $this->packetBatchTranslator; }
 	public function getRuntimeBlockMapper() : RuntimeBlockMapper{ return $this->runtimeBlockMapper; }
