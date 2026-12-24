@@ -25,7 +25,7 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother;
 
 use Nicholass003\LittleBrother\Auth\LoginProcessor;
-use Nicholass003\LittleBrother\Protocol\PacketSender;
+use Nicholass003\LittleBrother\Protocol\Network\MultiVersionRakLibInterface;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pmmp\encoding\ByteBufferWriter;
@@ -33,6 +33,7 @@ use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\event\server\DataPacketSendEvent;
+use pocketmine\event\server\NetworkInterfaceRegisterEvent;
 use pocketmine\network\mcpe\cache\StaticPacketCache;
 use pocketmine\network\mcpe\handler\LoginPacketHandler;
 use pocketmine\network\mcpe\NetworkSession;
@@ -42,6 +43,7 @@ use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\network\mcpe\protocol\RequestNetworkSettingsPacket;
 use pocketmine\network\mcpe\protocol\ResourcePackChunkDataPacket;
 use pocketmine\network\mcpe\protocol\StartGamePacket;
+use pocketmine\network\mcpe\raklib\RakLibInterface;
 use function array_values;
 use function in_array;
 
@@ -53,6 +55,16 @@ class EventListener implements Listener{
 	public function __construct(
 		private LittleBrother $plugin
 	){}
+
+	/** @priority HIGHEST */
+	public function onNetworkInterfaceRegister(NetworkInterfaceRegisterEvent $event) : void{
+		$interface = $event->getInterface();
+		if($interface::class !== RakLibInterface::class){
+			return;
+		}
+		$event->cancel();
+		$this->plugin->getServer()->getNetwork()->registerInterface(MultiVersionRakLibInterface::replace($interface, $this->plugin->getSessionPreparer()));
+	}
 
 	public function onDataPacketReceive(DataPacketReceiveEvent $event) : void{
 		$packet = $event->getPacket();
@@ -78,7 +90,7 @@ class EventListener implements Listener{
 
 		if(!in_array($protocolVersion, ProtocolVersion::SUPPORTED_PROTOCOLS, true)) return;
 
-		$this->plugin->getProtocolStorage()->set($session, $protocolVersion);
+		$this->plugin->getSessionPreparer()->begin($session, $protocolVersion);
 
 		if($protocolVersion !== ProtocolInfo::CURRENT_PROTOCOL){
 			static $protocolVersionProp = null;
@@ -88,19 +100,6 @@ class EventListener implements Listener{
 				$protocolVersionProp->setAccessible(true);
 			}
 			$protocolVersionProp->setValue($packet, ProtocolInfo::CURRENT_PROTOCOL);
-			$ref = new \ReflectionClass($session);
-			$senderProp = $ref->getProperty('sender');
-			$senderProp->setAccessible(true);
-
-			$oldSender = $senderProp->getValue($session);
-
-			$newSender = new PacketSender(
-				$oldSender,
-				$session,
-				$this->plugin->getPacketBatchTranslator(),
-				$protocolVersion
-			);
-			$senderProp->setValue($session, $newSender);
 		}
 	}
 

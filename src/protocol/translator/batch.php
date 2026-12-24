@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Protocol\Translator;
 
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
@@ -59,10 +60,11 @@ class PacketBatchTranslator{
 			return $payload;
 		}
 
-		$compressionId = ord($payload[0]);
+		$hasCompressionId = !$inbound || $protocol >= ProtocolVersion::COMPRESSION_ID;
+		$compressionId = $hasCompressionId ? ord($payload[0]) : CompressionAlgorithm::ZLIB->value;
 		Debugger::log("PacketBatchTranslator - Compression ID: $compressionId");
 
-		$compressed = substr($payload, 1);
+		$compressed = $hasCompressionId ? substr($payload, 1) : $payload;
 
 		try{
 			if($compressionId === CompressionAlgorithm::ZLIB->value){
@@ -81,6 +83,9 @@ class PacketBatchTranslator{
 		}
 
 		try{
+			if(!$inbound && $protocol < ProtocolVersion::COMPRESSION_ID){
+				return $this->compressor->compress($translated); //these clients expect every batch to be compressed
+			}
 			if($compressionId === CompressionAlgorithm::ZLIB->value){
 				$recompressed = $this->compressor->compress($translated);
 			}else{

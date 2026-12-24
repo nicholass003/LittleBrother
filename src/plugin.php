@@ -37,6 +37,7 @@ use Nicholass003\LittleBrother\Legacy\Network\LegacyNetworkInterface;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyTransport;
 use Nicholass003\LittleBrother\Protocol\OlderClientActions;
 use Nicholass003\LittleBrother\Protocol\ProtocolStorage;
+use Nicholass003\LittleBrother\Protocol\SessionPreparer;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
@@ -68,6 +69,7 @@ class LittleBrother extends PluginBase{
 	private BiomeTranslator $biomeTranslator;
 	private PacketBatchTranslator $packetBatchTranslator;
 	private RuntimeBlockMapper $runtimeBlockMapper;
+	private SessionPreparer $sessionPreparer;
 
 	public bool $isDebugEnabled = false;
 	public bool $isLogEnabled = false;
@@ -116,6 +118,7 @@ class LittleBrother extends PluginBase{
 
 		$this->protocolStorage = new ProtocolStorage();
 		$this->packetBatchTranslator = new PacketBatchTranslator($this->translator);
+		$this->sessionPreparer = new SessionPreparer($this->protocolStorage, $this->packetBatchTranslator);
 
 		$this->getServer()->getPluginManager()->registerEvents(new EventListener($this), $this);
 		$this->getServer()->getPluginManager()->registerEvents(new OlderClientActions($this->protocolStorage), $this);
@@ -192,4 +195,5 @@ class LittleBrother extends PluginBase{
 	public function getBiomeTranslator() : BiomeTranslator{ return $this->biomeTranslator; }
 	public function getPacketBatchTranslator() : PacketBatchTranslator{ return $this->packetBatchTranslator; }
 	public function getRuntimeBlockMapper() : RuntimeBlockMapper{ return $this->runtimeBlockMapper; }
+	public function getSessionPreparer() : SessionPreparer{ return $this->sessionPreparer; }
 }

@@ -121,12 +121,14 @@ final class ProtocolVersion{
 		self::BE_0_14_0_P,
 	];
 
+	public const COMPRESSION_ID = self::BE_1_20_60;
 	public const SIGN_SIDES = self::BE_1_19_80;
 	public const COMMAND_TYPES = self::BE_1_20_70;
 	public const FLYING_INPUT = self::BE_1_20_30;
 	public const NEGATIVE_CHUNK_HEIGHT = self::BE_1_18_0;
 	public const SINGLE_VALUE_PALETTE = self::BE_1_17_30;
 	public const ITEM_DESCRIPTORS = self::BE_1_19_30;
+	public const NETWORK_SETTINGS = self::BE_1_19_30;
 
 	// Protocol version number
 	public const BE_1_27_0 = 2272;
