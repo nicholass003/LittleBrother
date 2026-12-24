@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Protocol\Encryption;
 
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\network\mcpe\encryption\EncryptionContext;
@@ -146,6 +147,11 @@ class EncryptionInjector{
 		}
 
 		Debugger::log("EncryptionInjector - Injecting interceptor");
+
+		if($protocol < ProtocolVersion::GCM_ENCRYPTION){
+			//nothing was encrypted with it yet
+			$cipher = EncryptionContext::cfb8((new \ReflectionProperty(EncryptionContext::class, "key"))->getValue($cipher));
+		}
 
 		$cipherProp->setValue($session, new InterceptEncryptionContext($cipher, $translator, $protocol, $mc));
 	}
