@@ -24,15 +24,24 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Auth;
 
+use function base64_encode;
+
 final class ClientDataUpgrader{
 
 	/**
 	 * @param array<string, mixed> $claims
 	 */
 	public static function upgrade(array &$claims) : void{
+		$claims["SkinGeometryDataEngineVersion"] ??= base64_encode("0.0.0");
 		$claims["FilterProfanity"] ??= false;
 		$claims["ClientEditorConnectionIntent"] ??= 0;
 		$claims["ClientIsEditorCapable"] ??= false;
 		$claims["ProfileHash"] ??= "";
+		$claims["GraphicsMode"] ??= 0;
+		$claims["MaxViewDistance"] ??= 0;
+		$claims["MemoryTier"] ??= 0;
+		$claims["PlatformType"] ??= 0;
+		$claims["CompatibleWithClientSideChunkGen"] ??= false;
+		$claims["TrustedSkin"] ??= false;
 	}
 }
