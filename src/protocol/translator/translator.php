@@ -28,6 +28,7 @@ use Nicholass003\Axiom\Axiom;
 use Nicholass003\Axiom\Packet\AddActorPacket;
 use Nicholass003\Axiom\Packet\AddItemActorPacket;
 use Nicholass003\Axiom\Packet\AddPlayerPacket;
+use Nicholass003\Axiom\Packet\AdventureSettingsPacket;
 use Nicholass003\Axiom\Packet\BiomeDefinitionListPacket;
 use Nicholass003\Axiom\Packet\CraftingDataPacket;
 use Nicholass003\Axiom\Packet\CreativeContentPacket;
@@ -44,19 +45,24 @@ use Nicholass003\Axiom\Packet\MobEquipmentPacket;
 use Nicholass003\Axiom\Packet\PacketIds;
 use Nicholass003\Axiom\Packet\PlayerListPacket;
 use Nicholass003\Axiom\Packet\PlayerSkinPacket;
+use Nicholass003\Axiom\Packet\RequestAbilityPacket;
 use Nicholass003\Axiom\Packet\StartGamePacket;
+use Nicholass003\Axiom\Packet\UpdateAbilitiesPacket;
 use Nicholass003\Axiom\Packet\UpdateBlockPacket;
 use Nicholass003\Axiom\Packet\UpdateBlockSyncedPacket;
 use Nicholass003\Axiom\Packet\UpdateSubChunkBlocksPacket;
 use Nicholass003\Axiom\Packet\VirtualContainerOpenPacket;
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use Nicholass003\LittleBrother\LittleBrother;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AbilitiesReplacer;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddActorTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddItemActorTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddPlayerTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\BiomeDefinitionListTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CraftingDataTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CreativeContentTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\FlyingReplacer;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryContentTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventorySlotTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryTransactionTranslationHandler;
@@ -93,6 +99,12 @@ final class PacketTranslator{
 
 	/** @var array<int, RuntimePacketHandler> */
 	private array $packetHandlers = [];
+
+	/** @var array<int, PacketReplacer> */
+	private array $outboundReplacers = [];
+
+	/** @var array<int, PacketReplacer> */
+	private array $inboundReplacers = [];
 
 	/** @var array<string, true> */
 	private array $loggedDrops = [];
@@ -136,6 +148,9 @@ final class PacketTranslator{
 
 		$this->packetHandlers[BiomeDefinitionListPacket::ID] = new BiomeDefinitionListTranslationHandler($this->plugin->getBiomeTranslator());
 		$this->packetHandlers[LevelChunkPacket::ID] = new LevelChunkRuntimeHandler($chunkTranslator);
+
+		$this->outboundReplacers[UpdateAbilitiesPacket::ID] = new AbilitiesReplacer();
+		$this->inboundReplacers[AdventureSettingsPacket::ID] = $this->inboundReplacers[RequestAbilityPacket::ID] = new FlyingReplacer();
 	}
 
 	public function translateInbound(int $protocol, string $payload, ?MinecraftVersionNetwork $mc = null) : ?string{
@@ -185,7 +200,8 @@ final class PacketTranslator{
 		}
 
 		$codecTarget = $builderTarget->get($packetId);
-		if($codecTarget === null){
+		$replacer = $protocol < ProtocolVersion::FLYING_INPUT ? $this->inboundReplacers[$packetId] ?? null : null;
+		if($codecTarget === null && $replacer === null){
 			$this->dropUnsupported("IN", $protocol, $packetId, "no codec in server protocol " . ProtocolInfo::CURRENT_PROTOCOL);
 			return null;
 		}
@@ -232,6 +248,16 @@ final class PacketTranslator{
 				Debugger::debug(TextFormat::RED . "[ERROR] Inbound handler failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $quiet);
 				Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Handler trace: " . $e->getTraceAsString(), ignore: $quiet);
 			}
+		}
+
+		if($replacer !== null){
+			$packet = $replacer->replace($packet);
+			$codecTarget = $packet !== null ? $builderTarget->get($packet::ID) : null;
+			if($packet === null || $codecTarget === null){
+				$this->dropUnsupported("IN", $protocol, $packetId, "no replacement");
+				return null;
+			}
+			$header = ($header & ~DataPacket::PID_MASK) | $packet::ID;
 		}
 
 		try{
@@ -307,7 +333,8 @@ final class PacketTranslator{
 		}
 
 		$codecTarget = $builderTarget->get($packetId);
-		if($codecTarget === null){
+		$replacer = $codecTarget === null ? $this->outboundReplacers[$packetId] ?? null : null;
+		if($codecTarget === null && $replacer === null){
 			$this->dropUnsupported("OUT", $protocol, $packetId, "not available in client protocol {$protocol}");
 			return null;
 		}
@@ -354,6 +381,16 @@ final class PacketTranslator{
 				Debugger::debug(TextFormat::RED . "[ERROR] Outbound handler failed for packet ID {$packetId} (protocol {$protocol}): " . $e->getMessage(), ignore: $quiet);
 				Debugger::debug(TextFormat::RED . "[STRICT][OUTBOUND] Handler trace: " . $e->getTraceAsString(), ignore: $quiet);
 			}
+		}
+
+		if($replacer !== null){
+			$packet = $replacer->replace($packet);
+			$codecTarget = $packet !== null ? $builderTarget->get($packet::ID) : null;
+			if($packet === null || $codecTarget === null){
+				$this->dropUnsupported("OUT", $protocol, $packetId, "no replacement");
+				return null;
+			}
+			$header = ($header & ~DataPacket::PID_MASK) | $packet::ID;
 		}
 
 		try{

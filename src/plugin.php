@@ -35,6 +35,7 @@ use Nicholass003\LittleBrother\Convert\Item\ItemRuntimeIdMapper;
 use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyNetworkInterface;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyTransport;
+use Nicholass003\LittleBrother\Protocol\OlderClientActions;
 use Nicholass003\LittleBrother\Protocol\ProtocolStorage;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketTranslator;
@@ -117,6 +118,7 @@ class LittleBrother extends PluginBase{
 		$this->packetBatchTranslator = new PacketBatchTranslator($this->translator);
 
 		$this->getServer()->getPluginManager()->registerEvents(new EventListener($this), $this);
+		$this->getServer()->getPluginManager()->registerEvents(new OlderClientActions($this->protocolStorage), $this);
 
 		(new Metrics($this, 30103));
 
