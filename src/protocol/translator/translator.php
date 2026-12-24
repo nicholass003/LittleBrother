@@ -35,6 +35,7 @@ use Nicholass003\Axiom\Packet\InventoryContentPacket;
 use Nicholass003\Axiom\Packet\InventorySlotPacket;
 use Nicholass003\Axiom\Packet\InventoryTransactionPacket;
 use Nicholass003\Axiom\Packet\ItemRegistryPacket;
+use Nicholass003\Axiom\Packet\ItemStackRequestPacket;
 use Nicholass003\Axiom\Packet\LevelChunkPacket;
 use Nicholass003\Axiom\Packet\LevelEventPacket;
 use Nicholass003\Axiom\Packet\LevelSoundEventPacket;
@@ -60,6 +61,7 @@ use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryContentTrans
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventorySlotTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryTransactionTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\ItemRegistryTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\ItemStackRequestTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\ItemTableTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelChunkRuntimeHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelEventPacketHandler;
@@ -117,6 +119,7 @@ final class PacketTranslator{
 		$this->packetHandlers[InventoryTransactionPacket::ID] = new InventoryTransactionTranslationHandler($blockMapper, $itemTables);
 //		$this->packetHandlers[ItemRegistryPacket::ID] = new ItemRegistryTranslationHandler($itemMapper);
 		$this->packetHandlers[ItemRegistryPacket::ID] = new ItemTableTranslationHandler($itemTables);
+		$this->packetHandlers[ItemStackRequestPacket::ID] = new ItemStackRequestTranslationHandler();
 		$this->packetHandlers[MobArmorEquipmentPacket::ID] = new MobArmorEquipmentTranslationHandler($blockMapper, $itemTables);
 		$this->packetHandlers[MobEquipmentPacket::ID] = new MobEquipmentTranslationHandler($blockMapper, $itemTables);
 		$this->packetHandlers[VirtualContainerOpenPacket::ID] = new VirtualContainerOpenTranslationHandler($blockMapper, $itemTables);

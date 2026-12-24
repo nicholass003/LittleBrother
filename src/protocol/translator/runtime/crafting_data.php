@@ -37,6 +37,8 @@ use Nicholass003\Axiom\Data\Type\Recipe\StringIdMetaItemDescriptor;
 use Nicholass003\Axiom\Packet\CraftingDataPacket;
 use Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Convert\Item\ItemTable;
+use Nicholass003\LittleBrother\Convert\Item\RecipeVariants;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use function array_map;
 use function array_merge;
 use function array_values;
@@ -55,7 +57,9 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 			if($table !== null && !$this->isKnown($recipe, $table)){
 				continue;
 			}
-			$recipes[] = $this->translateRecipe($recipe, $protocol, $inbound);
+			foreach($table !== null && $protocol < ProtocolVersion::ITEM_DESCRIPTORS ? RecipeVariants::expand($recipe, $table) : [$recipe] as $variant){
+				$recipes[] = $this->translateRecipe($variant, $protocol, $inbound);
+			}
 		}
 		$packet->recipesWithTypeIds = $recipes;
 	}
