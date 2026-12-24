@@ -27,262 +27,158 @@ namespace Nicholass003\LittleBrother\Convert\Block;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Utils\Debugger;
-use pocketmine\data\bedrock\block\BlockStateData;
-use pocketmine\nbt\tag\Tag;
-use pocketmine\network\mcpe\convert\BlockStateDictionary;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
-use pocketmine\utils\Filesystem;
+use pocketmine\promise\Promise;
+use pocketmine\promise\PromiseResolver;
+use pocketmine\scheduler\AsyncPool;
 use pocketmine\VersionInfo;
-use pocketmine\world\format\io\GlobalBlockStateHandlers;
-use function array_fill;
 use function array_filter;
-use function array_intersect_key;
-use function array_replace;
+use function array_key_first;
 use function count;
-use function hash;
 use function in_array;
-use const ARRAY_FILTER_USE_BOTH;
 
 final class RuntimeBlockMapper{
 
-	/** Increase when buildTables() gives a different result, so cached tables are rebuilt. */
-	private const TABLE_VERSION = 2;
+	/** @var array<int, BlockTables> */
+	private array $tables = [];
 
-	/**
-	 * Maps server runtime ID → client runtime ID.
-	 * null = no mapping found (distinct from ID 0 which is a valid air block ID).
-	 *
-	 * @var array<int, array<int, int|null>>
-	 */
-	private array $serverToClientTables = [];
+	/** @var array<int, PromiseResolver<null>> */
+	private array $loading = [];
 
-	/**
-	 * Maps client runtime ID → server runtime ID.
-	 * null = no mapping found.
-	 *
-	 * @var array<int, array<int, int|null>>
-	 */
-	private array $clientToServerTables = [];
+	private string $serverVersion;
 
-	/** @var array<int, int> */
-	private array $serverFallbackIds = [];
-
-	/** @var array<int, int> */
-	private array $clientFallbackIds = [];
-
-	public function __construct(BedrockDataManager $manager, BlockTableCache $cache){
-		[$serverStates, $serverMeta] = $this->readBlockData($manager, ProtocolInfo::CURRENT_PROTOCOL);
-		$serverKey = VersionInfo::VERSION()->getFullVersion(true) . $this->hashBlockData($serverStates, $serverMeta);
-		$serverDict = null;
-
-		foreach(ProtocolVersion::SUPPORTED_PROTOCOLS as $protocol){
-			if($protocol === ProtocolInfo::CURRENT_PROTOCOL || in_array($protocol, ProtocolVersion::LEGACY_PROTOCOLS, true)){
-				continue;
-			}
-
-			$effectiveProtocol = ProtocolVersion::PARENT_PROTOCOLS[$protocol] ?? $protocol;
-
-			if(isset($this->serverToClientTables[$effectiveProtocol])){
-				continue;
-			}
-
-			[$clientStates, $clientMeta] = $this->readBlockData($manager, $effectiveProtocol);
-			$key = self::TABLE_VERSION . $serverKey . $this->hashBlockData($clientStates, $clientMeta);
-
-			$tables = $cache->load($effectiveProtocol, $key);
-			if($tables !== null){
-				[$serverToClient, $clientToServer] = $tables;
-				$this->serverToClientTables[$effectiveProtocol] = $serverToClient;
-				$this->clientToServerTables[$effectiveProtocol] = $clientToServer;
-				$this->buildFallbacks($effectiveProtocol, $serverToClient, $clientToServer);
-				continue;
-			}
-
-			$serverDict ??= BlockStateDictionary::loadFromString($serverStates, $serverMeta);
-			$this->buildTables($effectiveProtocol, $serverDict, BlockStateDictionary::loadFromString($clientStates, $clientMeta), BlockStateDictionary::loadPaletteFromString($clientStates));
-
-			try{
-				$cache->save($effectiveProtocol, $key, $this->serverToClientTables[$effectiveProtocol], $this->clientToServerTables[$effectiveProtocol]);
-			}catch(\RuntimeException $e){
-				//the tables are still usable, they are only built again on the next start
-				\GlobalLogger::get()->warning("[LittleBrother] Could not cache the block tables of protocol $effectiveProtocol: " . $e->getMessage());
-			}
-		}
+	public function __construct(
+		private BedrockDataManager $dataManager,
+		private AsyncPool $asyncPool,
+		private string $cachePath
+	){
+		$this->serverVersion = VersionInfo::VERSION()->getFullVersion(true);
 	}
 
 	/**
-	 * @return array{string, string}
+	 * @return Promise<null>
 	 */
-	private function readBlockData(BedrockDataManager $manager, int $protocol) : array{
-		$data = $manager->get($protocol);
-		return [
-			Filesystem::fileGetContents($data->canonicalBlockStates()),
-			Filesystem::fileGetContents($data->blockStateMetaMap())
-		];
-	}
-
-	private function hashBlockData(string $states, string $meta) : string{
-		return hash("xxh128", $states) . hash("xxh128", $meta);
-	}
-
-	/**
-	 * @param list<BlockStateData> $clientPalette states of $client with their original version, needed to upgrade them
-	 */
-	private function buildTables(int $protocol, BlockStateDictionary $server, BlockStateDictionary $client, array $clientPalette) : void{
-		$serverStates = $server->getStates();
-		$serverCount = count($serverStates);
-		$clientCount = count($clientPalette);
-
-		// null = unmapped. This is critical: 0 is a valid runtime ID (air),
-		// so using 0 as "not found" silently corrupts air block translation.
-		$serverToClient = array_fill(0, $serverCount, null);
-		$clientToServer = array_fill(0, $clientCount, null);
-
-		$upgrader = GlobalBlockStateHandlers::getUpgrader()->getBlockStateUpgrader();
-		$upgradedClientIds = [];
-		foreach($clientPalette as $i => $state){
-			$serverId = $server->lookupStateIdFromData($upgrader->upgrade($state)) ?? $server->lookupStateIdFromData($state);
-			if($serverId !== null){
-				$clientToServer[$i] = $serverId;
-				$upgradedClientIds[$serverId] ??= $i;
-			}
+	public function load(int $protocol) : Promise{
+		$protocol = $this->normalizeProtocol($protocol);
+		if(isset($this->loading[$protocol])){
+			return $this->loading[$protocol]->getPromise();
 		}
 
-		for($i = 0; $i < $serverCount; $i++){
-			$state = $server->generateDataFromStateId($i);
-			if($state === null) continue;
-			$clientId = $client->lookupStateIdFromData($state);
-			if($clientId === null || $clientToServer[$clientId] !== $i){
-				$clientId = $upgradedClientIds[$i] ?? $clientId;
-			}
-			if($clientId !== null){
-				$serverToClient[$i] = $clientId;
-			}
+		/** @var PromiseResolver<null> $resolver */
+		$resolver = new PromiseResolver();
+		if(isset($this->tables[$protocol]) || !$this->needsTables($protocol)){
+			$resolver->resolve(null);
+			return $resolver->getPromise();
 		}
 
-		$serverToClient = $this->fillFromBaseStates($server, $serverToClient);
-
-		$this->serverToClientTables[$protocol] = $serverToClient;
-		$this->clientToServerTables[$protocol] = $clientToServer;
-
-		$this->buildFallbacks($protocol, $serverToClient, $clientToServer);
-
-		$mapped = count(array_filter($serverToClient, fn($v) => $v !== null));
-		Debugger::log("RuntimeBlockMapper: protocol=$protocol serverMapped=$mapped/$serverCount");
+		$this->loading[$protocol] = $resolver;
+		if(count($this->loading) === 1){
+			$this->loadNext();
+		}
+		return $resolver->getPromise();
 	}
 
-	/**
-	 * A property that has only one value in all mapped states of a block does not exist on the client (e.g. the corner
-	 * of stairs). The other states of that block use the client state of the one with that value.
-	 *
-	 * @param array<int, int|null> $serverToClient
-	 *
-	 * @return array<int, int|null>
-	 */
-	private function fillFromBaseStates(BlockStateDictionary $server, array $serverToClient) : array{
-		$mapped = [];
-		$unmapped = [];
-		foreach($server->getStates() as $id => $entry){
-			if($serverToClient[$id] !== null){
-				$mapped[$entry->getStateName()][] = $id;
-			}else{
-				$unmapped[$entry->getStateName()][] = $id;
-			}
+	//one at a time, building takes seconds and the other workers have to verify logins and generate chunks
+	private function loadNext() : void{
+		$protocol = array_key_first($this->loading);
+		if($protocol === null){
+			return;
 		}
-
-		foreach(array_intersect_key($unmapped, $mapped) as $name => $ids){
-			$fixed = null;
-			foreach($mapped[$name] as $id){
-				$states = $server->generateDataFromStateId($id)?->getStates() ?? [];
-				$fixed ??= $states;
-				$fixed = array_filter($fixed, fn(Tag $tag, string $property) => isset($states[$property]) && $tag->equals($states[$property]), ARRAY_FILTER_USE_BOTH);
-			}
-			foreach($ids as $id){
-				$states = $server->generateDataFromStateId($id)?->getStates() ?? [];
-				$baseId = $server->lookupStateIdFromData(BlockStateData::current($name, array_replace($states, $fixed ?? [])));
-				if($baseId !== null){
-					$serverToClient[$id] = $serverToClient[$baseId];
+		$this->asyncPool->submitTask(new LoadBlockTablesTask(
+			$this->cachePath,
+			$this->serverVersion,
+			$this->dataManager->get(ProtocolInfo::CURRENT_PROTOCOL)->canonicalBlockStates(),
+			$protocol,
+			$this->dataManager->get($protocol)->canonicalBlockStates(),
+			function(BlockTables|string $result) use ($protocol) : void{
+				$resolver = $this->loading[$protocol];
+				unset($this->loading[$protocol]);
+				$this->loadNext();
+				if($result instanceof BlockTables){
+					$this->tables[$protocol] = $result;
+					$resolver->resolve(null);
+				}else{
+					\GlobalLogger::get()->error("[LittleBrother] Could not load the block tables of protocol $protocol: $result");
+					$resolver->reject();
 				}
 			}
-		}
-
-		return $serverToClient;
+		));
 	}
 
-	private function buildFallbacks(int $protocol, array $serverToClient, array $clientToServer) : void{
-		// Fallback: use the first successfully mapped ID rather than hardcoded 0,
-		// so unknown blocks become some valid client block instead of possibly air.
-		$this->serverFallbackIds[$protocol] = 0;
-		foreach($serverToClient as $clientId){
-			if($clientId !== null){
-				$this->serverFallbackIds[$protocol] = $clientId;
-				break;
-			}
-		}
-
-		$this->clientFallbackIds[$protocol] = 0;
-		foreach($clientToServer as $serverId){
-			if($serverId !== null){
-				$this->clientFallbackIds[$protocol] = $serverId;
-				break;
-			}
-		}
+	private function needsTables(int $protocol) : bool{
+		return $protocol !== ProtocolInfo::CURRENT_PROTOCOL
+			&& in_array($protocol, ProtocolVersion::SUPPORTED_PROTOCOLS, true)
+			&& !in_array($protocol, ProtocolVersion::LEGACY_PROTOCOLS, true);
 	}
 
-	/**
-	 * Normalizes a protocol version to its effective mapping protocol (parent if defined).
-	 */
+	private function getTables(int $protocol) : ?BlockTables{
+		$protocol = $this->normalizeProtocol($protocol);
+		if(isset($this->tables[$protocol])){
+			return $this->tables[$protocol];
+		}
+		if(!$this->needsTables($protocol)){
+			return null;
+		}
+		//sessions wait for load(), only other callers get here
+		return $this->tables[$protocol] = new BlockTables(...BlockTableLoader::load(
+			$this->cachePath,
+			$this->serverVersion,
+			$this->dataManager->get(ProtocolInfo::CURRENT_PROTOCOL)->canonicalBlockStates(),
+			$protocol,
+			$this->dataManager->get($protocol)->canonicalBlockStates()
+		));
+	}
+
 	private function normalizeProtocol(int $protocol) : int{
 		return ProtocolVersion::PARENT_PROTOCOLS[$protocol] ?? $protocol;
 	}
 
 	public function hasServerToClient(int $protocol, int $runtimeId) : bool{
-		$table = $this->serverToClientTables[$this->normalizeProtocol($protocol)] ?? null;
-		return $table === null || ($table[$runtimeId] ?? null) !== null;
+		$tables = $this->getTables($protocol);
+		return $tables === null || ($tables->serverToClient[$runtimeId] ?? null) !== null;
 	}
 
 	public function serverToClient(int $protocol, int $runtimeId) : int{
-		$effectiveProtocol = $this->normalizeProtocol($protocol);
-		$table = $this->serverToClientTables[$effectiveProtocol] ?? null;
-
-		if($table === null){
+		$tables = $this->getTables($protocol);
+		if($tables === null){
 			return $runtimeId;
 		}
 
-		$mapped = $table[$runtimeId] ?? null;
-
+		$mapped = $tables->serverToClient[$runtimeId] ?? null;
 		if($mapped !== null){
 			return $mapped;
 		}
 
-		$fallback = $this->serverFallbackIds[$effectiveProtocol] ?? 0;
-		Debugger::log("RuntimeBlockMapper: serverToClient id=$runtimeId not found for protocol=$protocol (effective=$effectiveProtocol), fallback=$fallback");
-		return $fallback;
+		if(Debugger::isLogEnabled()){
+			Debugger::log("RuntimeBlockMapper: serverToClient id=$runtimeId not found for protocol=$protocol, fallback=$tables->serverFallbackId");
+		}
+		return $tables->serverFallbackId;
 	}
 
 	public function clientToServer(int $protocol, int $runtimeId) : int{
-		$effectiveProtocol = $this->normalizeProtocol($protocol);
-		$table = $this->clientToServerTables[$effectiveProtocol] ?? null;
-
-		if($table === null){
+		$tables = $this->getTables($protocol);
+		if($tables === null){
 			return $runtimeId;
 		}
 
-		$mapped = $table[$runtimeId] ?? null;
-
+		$mapped = $tables->clientToServer[$runtimeId] ?? null;
 		if($mapped !== null){
 			return $mapped;
 		}
 
-		$fallback = $this->clientFallbackIds[$effectiveProtocol] ?? 0;
-		Debugger::log("RuntimeBlockMapper: clientToServer id=$runtimeId not found for protocol=$protocol (effective=$effectiveProtocol), fallback=$fallback");
-		return $fallback;
+		if(Debugger::isLogEnabled()){
+			Debugger::log("RuntimeBlockMapper: clientToServer id=$runtimeId not found for protocol=$protocol, fallback=$tables->clientFallbackId");
+		}
+		return $tables->clientFallbackId;
 	}
 
+	/**
+	 * @return array{server_total: int, server_mapped: int, client_total: int, client_mapped: int}
+	 */
 	public function getMappingStats(int $protocol) : array{
-		$effectiveProtocol = $this->normalizeProtocol($protocol);
-		$serverTable = $this->serverToClientTables[$effectiveProtocol] ?? [];
-		$clientTable = $this->clientToServerTables[$effectiveProtocol] ?? [];
+		$tables = $this->getTables($protocol);
+		$serverTable = $tables->serverToClient ?? [];
+		$clientTable = $tables->clientToServer ?? [];
 		return [
 			'server_total' => count($serverTable),
 			'server_mapped' => count(array_filter($serverTable, fn($v) => $v !== null)),

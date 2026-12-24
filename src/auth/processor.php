@@ -278,7 +278,25 @@ final class LoginProcessor{
 		$infoProperty->setAccessible(true);
 		$infoProperty->setValue($session, $result->playerInfo);
 
-		$authMethod = $reflection->getMethod("setAuthenticationStatus");
+		$finish = static fn() => self::finish($session, $result, $authenticated, $authRequired, $error, $clientPublicKey);
+		$plugin = LittleBrother::getInstance();
+		$protocol = $plugin->getProtocolStorage()->getProtocol($session);
+		if($protocol === null || $error !== null || ($authRequired && !$authenticated)){
+			$finish(); //nothing is translated for a refused login
+			return;
+		}
+		$plugin->getRuntimeBlockMapper()->load($protocol)->onCompletion(
+			$finish,
+			static fn() => $session->disconnect("Block data of this version could not be loaded")
+		);
+	}
+
+	private static function finish(NetworkSession $session, AuthResult $result, bool $authenticated, bool $authRequired, Translatable|string|null $error, ?string $clientPublicKey) : void{
+		if(!$session->isConnected()){
+			return;
+		}
+
+		$authMethod = (new \ReflectionObject($session))->getMethod("setAuthenticationStatus");
 		$authMethod->setAccessible(true);
 
 		$authMethod->invoke(
