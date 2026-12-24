@@ -77,6 +77,10 @@ final class ChunkTranslator{
 			$this->translateBiomes($reader, $writer, $clientProtocol, $dimensionId);
 		}
 
+		if($clientProtocol < ProtocolVersion::SIGN_SIDES){
+			$this->translateTiles($reader, $writer);
+		}
+
 		if($reader->getUnreadLength() > 0){
 			$writer->writeByteArray($reader->readByteArray($reader->getUnreadLength()));
 		}
@@ -84,6 +88,13 @@ final class ChunkTranslator{
 		Debugger::debug("ChunkTranslator: protocol=$clientProtocol subchunks=$translated mapped={$this->mappedCount} fallback={$this->fallbackCount}");
 
 		return $writer->getData();
+	}
+
+	private function translateTiles(ByteBufferReader $reader, ByteBufferWriter $writer) : void{
+		$borderBlocks = Byte::readUnsigned($reader);
+		Byte::writeUnsigned($writer, $borderBlocks);
+		$writer->writeByteArray($reader->readByteArray($borderBlocks));
+		$writer->writeByteArray(SignTextTranslator::serverToClient($reader->readByteArray($reader->getUnreadLength())));
 	}
 
 	private function translateBiomes(ByteBufferReader $reader, ByteBufferWriter $writer, int $clientProtocol, int $dimensionId) : void{
