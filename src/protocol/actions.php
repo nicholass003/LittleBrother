@@ -57,6 +57,11 @@ final class OlderClientActions implements Listener{
 			}
 			return;
 		}
+		if($packet->action === PlayerAction::JUMP && $protocol < ProtocolVersion::JUMP_INPUT){
+			$player->jump();
+			$event->cancel();
+			return;
+		}
 
 		$accepted = match($packet->action){
 			PlayerAction::START_SPRINT => $player->toggleSprint(true),
