@@ -39,12 +39,19 @@ class Debugger{
 
 	private const LOG_FILE = "debug.log";
 
+	public static function isDebugEnabled() : bool{
+		return LittleBrother::IS_DEVELOPMENT || LittleBrother::getInstance()->isDebugEnabled;
+	}
+
+	public static function isLogEnabled() : bool{
+		return LittleBrother::IS_DEVELOPMENT || LittleBrother::getInstance()->isLogEnabled;
+	}
+
 	public static function debug(string $message, bool $ignore = false, string $color = TextFormat::GRAY) : void{
 		if($ignore){
 			return;
 		}
-		$plugin = LittleBrother::getInstance();
-		if(LittleBrother::IS_DEVELOPMENT || $plugin->isDebugEnabled){
+		if(self::isDebugEnabled()){
 			$server = Server::getInstance();
 			$server->getLogger()->debug($color . $message . TextFormat::RESET);
 		}
@@ -54,8 +61,7 @@ class Debugger{
 		if($ignore){
 			return;
 		}
-		$plugin = LittleBrother::getInstance();
-		if(LittleBrother::IS_DEVELOPMENT || $plugin->isLogEnabled){
+		if(self::isLogEnabled()){
 			$time = date("Y-m-d H:i:s");
 			$line = "[" . $time . "] " . $message . PHP_EOL;
 
