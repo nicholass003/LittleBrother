@@ -26,10 +26,12 @@ namespace Nicholass003\LittleBrother\Auth;
 
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use Nicholass003\LittleBrother\LittleBrother;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use pocketmine\entity\InvalidSkinException;
 use pocketmine\event\player\PlayerPreLoginEvent;
 use pocketmine\lang\KnownTranslationFactory;
 use pocketmine\lang\Translatable;
+use pocketmine\network\mcpe\auth\ProcessLegacyLoginTask;
 use pocketmine\network\mcpe\auth\ProcessOpenIdLoginTask;
 use pocketmine\network\mcpe\auth\ProcessSelfSignedLoginTask;
 use pocketmine\network\mcpe\JwtException;
@@ -46,9 +48,13 @@ use pocketmine\player\XboxLivePlayerInfo;
 use pocketmine\Server;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
+use function array_filter;
+use function array_is_list;
 use function base64_decode;
 use function chr;
+use function count;
 use function gettype;
+use function is_array;
 use function is_object;
 use function is_string;
 use function json_decode;
@@ -83,59 +89,66 @@ final class LoginProcessor{
 
 		$mapper = self::createMapper();
 
+		$legacyChain = self::getLegacyChain($authInfoJson, LittleBrother::getInstance()->getProtocolStorage()->getProtocol($session));
 		$keyId = null;
-		$authInfo = $mapper->map(
-			$authInfoJson,
-			new AuthenticationInfo()
-		);
-
-		try{
-			[$authHeader, $authClaims] = JwtUtils::parse($authInfo->Token);
-		}catch(JwtException $e){
-			throw new \RuntimeException(
-				"Failed parsing auth token: " . $e->getMessage()
-			);
-		}
-
-		if($authInfo->AuthenticationType === AuthenticationType::FULL->value){
-			$username = (string) $authClaims["xname"];
-			$xuid = (string) $authClaims["xid"];
-			$uuid = self::calculateUuidFromXuid($xuid);
-
-			$clientPublicKey = base64_decode(
-				(string) $authClaims["cpk"],
-				true
-			);
-
-			if($clientPublicKey === false){
-				throw new \RuntimeException("Invalid self-signed key");
-			}
-
-			$keyId = $authHeader["kid"] ?? null;
-			if(!is_string($keyId)){
-				throw new \RuntimeException("Missing authentication key ID");
-			}
-
-		}elseif($authInfo->AuthenticationType === AuthenticationType::SELF_SIGNED->value){
-			$username = (string) $authClaims["xname"];
-			$xuid = "";
-
-			if(!Uuid::isValid((string) $authClaims["leguuid"])){
-				throw new \RuntimeException("Invalid UUID");
-			}
-
-			$uuid = Uuid::fromString((string) $authClaims["leguuid"]);
-
-			$clientPublicKey = base64_decode(
-				(string) $authClaims["cpk"],
-				true
-			);
-
-			if($clientPublicKey === false){
-				throw new \RuntimeException("Invalid self-signed key");
-			}
+		if($legacyChain !== null){
+			[$username, $xuid, $uuid] = self::parseLegacyChain($legacyChain);
+			$token = $clientPublicKey = ""; //both only exist in the login of newer clients
 		}else{
-			throw new \RuntimeException("Unsupported authentication type");
+			$authInfo = $mapper->map(
+				$authInfoJson,
+				new AuthenticationInfo()
+			);
+
+			try{
+				[$authHeader, $authClaims] = JwtUtils::parse($authInfo->Token);
+			}catch(JwtException $e){
+				throw new \RuntimeException(
+					"Failed parsing auth token: " . $e->getMessage()
+				);
+			}
+
+			if($authInfo->AuthenticationType === AuthenticationType::FULL->value){
+				$username = (string) $authClaims["xname"];
+				$xuid = (string) $authClaims["xid"];
+				$uuid = self::calculateUuidFromXuid($xuid);
+
+				$clientPublicKey = base64_decode(
+					(string) $authClaims["cpk"],
+					true
+				);
+
+				if($clientPublicKey === false){
+					throw new \RuntimeException("Invalid self-signed key");
+				}
+
+				$keyId = $authHeader["kid"] ?? null;
+				if(!is_string($keyId)){
+					throw new \RuntimeException("Missing authentication key ID");
+				}
+
+			}elseif($authInfo->AuthenticationType === AuthenticationType::SELF_SIGNED->value){
+				$username = (string) $authClaims["xname"];
+				$xuid = "";
+
+				if(!Uuid::isValid((string) $authClaims["leguuid"])){
+					throw new \RuntimeException("Invalid UUID");
+				}
+
+				$uuid = Uuid::fromString((string) $authClaims["leguuid"]);
+
+				$clientPublicKey = base64_decode(
+					(string) $authClaims["cpk"],
+					true
+				);
+
+				if($clientPublicKey === false){
+					throw new \RuntimeException("Invalid self-signed key");
+				}
+			}else{
+				throw new \RuntimeException("Unsupported authentication type");
+			}
+			$token = $authInfo->Token;
 		}
 
 		if(!Player::isValidUserName($username)){
@@ -199,12 +212,55 @@ final class LoginProcessor{
 		return new AuthResult(
 			$playerInfo,
 			$clientClaims,
-			$authInfo->Token,
+			$token,
 			$packet->clientDataJwt,
 			$clientPublicKey,
 			$keyId,
-			$minecraftVersion
+			$minecraftVersion,
+			$legacyChain
 		);
+	}
+
+	/** @return list<string>|null */
+	private static function getLegacyChain(object $authInfoJson, ?int $protocol) : ?array{
+		if($protocol === null || $protocol >= ProtocolVersion::BE_1_21_100){
+			return null;
+		}
+		if(!isset($authInfoJson->chain) && is_string($authInfoJson->Certificate ?? null)){
+			$authInfoJson = json_decode($authInfoJson->Certificate, false, flags: JSON_THROW_ON_ERROR);
+		}
+		$chain = $authInfoJson->chain ?? null;
+		if(!is_array($chain) || $chain === [] || !array_is_list($chain) || count(array_filter($chain, is_string(...))) !== count($chain)){
+			throw new \RuntimeException("Invalid certificate chain");
+		}
+		return $chain;
+	}
+
+	/**
+	 * @param list<string> $chain
+	 * @return array{string, string, UuidInterface}
+	 */
+	private static function parseLegacyChain(array $chain) : array{
+		$extraData = null;
+		foreach($chain as $jwt){
+			try{
+				[, $claims] = JwtUtils::parse($jwt);
+			}catch(JwtException $e){
+				throw new \RuntimeException("Failed parsing certificate: " . $e->getMessage());
+			}
+			if($extraData !== null){
+				throw new \RuntimeException("Only the last certificate may have player data");
+			}
+			$extraData = $claims["extraData"] ?? null;
+		}
+
+		$name = $extraData["displayName"] ?? null;
+		$uuid = $extraData["identity"] ?? null;
+		$xuid = $extraData["XUID"] ?? "";
+		if(!is_string($name) || !is_string($uuid) || !is_string($xuid) || !Uuid::isValid($uuid)){
+			throw new \RuntimeException("Invalid player data in certificate");
+		}
+		return [$name, $xuid, Uuid::fromString($uuid)];
 	}
 
 	private static function checkAccess(Server $server, NetworkSession $session, PlayerInfo $info) : ?bool{
@@ -252,6 +308,15 @@ final class LoginProcessor{
 			self::complete($session, $result, $authenticated, $authRequired, $error, $clientPublicKey);
 		};
 
+		if($result->legacyChain !== null){
+			$rootKey = base64_decode(ProcessLegacyLoginTask::LEGACY_MOJANG_ROOT_PUBLIC_KEY, true);
+			if($rootKey === false){
+				throw new \RuntimeException("Invalid Mojang root key");
+			}
+			$server->getAsyncPool()->submitTask(new ProcessLegacyLoginTask($result->legacyChain, $result->clientDataJwt, $rootKey, $authRequired, $onCompletion));
+			return;
+		}
+
 		$keyId = $result->keyId;
 		if($keyId === null){
 			$server->getAsyncPool()->submitTask(new ProcessSelfSignedLoginTask($result->token, $result->clientPublicKey, $result->clientDataJwt, $authRequired, $onCompletion));
@@ -282,6 +347,9 @@ final class LoginProcessor{
 		$plugin = LittleBrother::getInstance();
 		$protocol = $plugin->getProtocolStorage()->getProtocol($session);
 		if($protocol === null || $error !== null || ($authRequired && !$authenticated)){
+			if($error === null && $result->legacyChain !== null){
+				$session->getLogger()->info("Login refused: " . self::describeLegacyChain($result->legacyChain));
+			}
 			$finish(); //nothing is translated for a refused login
 			return;
 		}
@@ -289,6 +357,16 @@ final class LoginProcessor{
 			$finish,
 			static fn() => $session->disconnect("Block data of this version could not be loaded")
 		);
+	}
+
+	/** @param list<string> $chain */
+	private static function describeLegacyChain(array $chain) : string{
+		if(count($chain) === 1){
+			return "the client is not signed in to Xbox Live";
+		}
+		[$header, ] = JwtUtils::parse($chain[1]); //the first certificate is signed by the client itself
+		$key = $header["x5u"] ?? null;
+		return count($chain) . " certificates, signed by an unknown key " . (is_string($key) ? $key : "");
 	}
 
 	private static function finish(NetworkSession $session, AuthResult $result, bool $authenticated, bool $authRequired, Translatable|string|null $error, ?string $clientPublicKey) : void{

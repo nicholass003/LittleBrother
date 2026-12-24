@@ -36,6 +36,8 @@ final class AuthResult{
 		public readonly string $clientDataJwt,
 		public readonly string $clientPublicKey,
 		public readonly ?string $keyId,
-		public readonly ?MinecraftVersionNetwork $minecraftVersion
+		public readonly ?MinecraftVersionNetwork $minecraftVersion,
+		/** @var list<string>|null */
+		public readonly ?array $legacyChain = null
 	){}
 }
