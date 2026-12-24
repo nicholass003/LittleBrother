@@ -44,9 +44,7 @@ final class LevelEventPacketHandler extends RuntimeIdTranslationHandler{
 		$packet->eventData = match($eventId){
 			LevelEventType::PARTICLE_DESTROY,
 			LevelEventType::PARTICLE_BLOCK_FORCE_FIELD,
-			LevelEventType::PARTICLE_BLOCK_EXPLODE,
-			LevelEventType::BLOCK_START_BREAK,
-			LevelEventType::BLOCK_STOP_BREAK => $this->translateBlockId($data, $protocol, $inbound),
+			LevelEventType::PARTICLE_BLOCK_EXPLODE => $this->translateBlockId($data, $protocol, $inbound),
 			LevelEventType::PARTICLE_PUNCH_BLOCK => $this->translatePunchBlock($data, $protocol, $inbound),
 			default => $data,
 		};
