@@ -23,6 +23,7 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 
 | Protocol | Minecraft Version | Status                   |
 | -------- | ----------------- | ------------------------ |
+| 2272     | 1.27.0            | Experimental             |
 | 2225     | 1.26.60           | Supported                |
 | 2193     | 1.26.50           | Supported                |
 | 2169     | 1.26.45           | Supported                |
@@ -36,6 +37,47 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 | 859      | 1.21.120          | Supported                |
 | 844      | 1.21.110          | Supported                |
 | 827      | 1.21.100          | Experimental             |
+| 819      | 1.21.93           | Experimental             |
+| 818      | 1.21.90           | Experimental             |
+| 800      | 1.21.80           | Experimental             |
+| 786      | 1.21.70           | Experimental             |
+| 776      | 1.21.60           | Experimental             |
+| 766      | 1.21.50           | Experimental             |
+| 748      | 1.21.40           | Experimental             |
+| 729      | 1.21.30           | Experimental             |
+| 712      | 1.21.20           | Experimental             |
+| 686      | 1.21.2            | Experimental             |
+| 685      | 1.21.0            | Experimental             |
+| 671      | 1.20.80           | Experimental             |
+| 662      | 1.20.70           | Experimental             |
+| 649      | 1.20.60           | Experimental             |
+| 630      | 1.20.50           | Experimental             |
+| 622      | 1.20.40           | Experimental             |
+| 618      | 1.20.30           | Experimental             |
+| 594      | 1.20.10           | Experimental             |
+| 589      | 1.20.0            | Experimental             |
+| 582      | 1.19.80           | Experimental             |
+| 575      | 1.19.70           | Experimental             |
+| 568      | 1.19.63           | Experimental             |
+| 567      | 1.19.60           | Experimental             |
+| 560      | 1.19.50           | Experimental             |
+| 557      | 1.19.40           | Experimental             |
+| 554      | 1.19.30           | Experimental             |
+| 545      | 1.19.21           | Experimental             |
+| 544      | 1.19.20           | Experimental             |
+| 534      | 1.19.10           | Experimental             |
+| 527      | 1.19.0            | Experimental             |
+| 503      | 1.18.30           | Experimental             |
+| 486      | 1.18.10           | Experimental             |
+| 475      | 1.18.0            | Experimental             |
+| 471      | 1.17.40           | Experimental             |
+| 465      | 1.17.30           | Experimental             |
+| 448      | 1.17.10           | Experimental             |
+| 440      | 1.17.0            | Experimental             |
+| 431      | 1.16.220          | Experimental             |
+| 428      | 1.16.210          | Experimental             |
+| 422      | 1.16.200          | Experimental             |
+| 419      | 1.16.100          | Experimental             |
 
 Experimental protocols may not support all packets, gameplay systems, or runtime mappings. Issues such as desync, visual glitches, missing interactions, or packet incompatibilities may still occur.
 
