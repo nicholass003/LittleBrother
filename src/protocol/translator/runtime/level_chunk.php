@@ -42,7 +42,7 @@ final class LevelChunkRuntimeHandler implements RuntimePacketHandler{
 			//NOOP
 		}else{
 			$packet->payload = $this->chunkTranslator->translateChunkOutbound(
-				$targetProtocol, $packet->payload, $packet->subChunkCount
+				$targetProtocol, $packet->payload, $packet->subChunkCount, $packet->dimensionId
 			);
 		}
 	}

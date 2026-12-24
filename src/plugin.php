@@ -28,6 +28,7 @@ use bStats\PocketmineMp\Metrics;
 use CortexPE\Commando\PacketHooker;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
+use Nicholass003\LittleBrother\Convert\BiomeTranslator;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
 use Nicholass003\LittleBrother\Convert\Item\ItemRuntimeIdMapper;
@@ -61,6 +62,7 @@ class LittleBrother extends PluginBase{
 	private ChunkTranslator $chunkTranslator;
 	private BedrockDataManager $bedrockDataManager;
 	private ItemRuntimeIdMapper $itemRuntimeIdMapper;
+	private BiomeTranslator $biomeTranslator;
 	private PacketBatchTranslator $packetBatchTranslator;
 	private RuntimeBlockMapper $runtimeBlockMapper;
 
@@ -93,8 +95,13 @@ class LittleBrother extends PluginBase{
 			$this->bedrockDataManager
 		);
 
+		$this->biomeTranslator = new BiomeTranslator(
+			$this->bedrockDataManager
+		);
+
 		$this->chunkTranslator = new ChunkTranslator(
-			$this->runtimeBlockMapper
+			$this->runtimeBlockMapper,
+			$this->biomeTranslator
 		);
 
 		$this->translator = new PacketTranslator($this);
@@ -172,6 +179,7 @@ class LittleBrother extends PluginBase{
 	public function getChunkTranslator() : ChunkTranslator{ return $this->chunkTranslator; }
 	public function getBedrockDataManager() : BedrockDataManager{ return $this->bedrockDataManager; }
 	public function getItemRuntimeIdMapper() : ItemRuntimeIdMapper{ return $this->itemRuntimeIdMapper; }
+	public function getBiomeTranslator() : BiomeTranslator{ return $this->biomeTranslator; }
 	public function getPacketBatchTranslator() : PacketBatchTranslator{ return $this->packetBatchTranslator; }
 	public function getRuntimeBlockMapper() : RuntimeBlockMapper{ return $this->runtimeBlockMapper; }
 }

@@ -24,25 +24,31 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Convert\Block;
 
+use Nicholass003\LittleBrother\Convert\BiomeTranslator;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pmmp\encoding\Byte;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
+use pocketmine\network\mcpe\serializer\ChunkSerializer;
 use pocketmine\world\format\PalettedBlockArray;
 use const PHP_INT_MAX;
 
 final class ChunkTranslator{
 
+	private const COPY_PREVIOUS_BIOMES = 127;
+
 	private int $mappedCount = 0;
 	private int $fallbackCount = 0;
 
 	public function __construct(
-		private RuntimeBlockMapper $blockMapper
+		private RuntimeBlockMapper $blockMapper,
+		private BiomeTranslator $biomeTranslator
 	){}
 
-	public function translateChunkOutbound(int $clientProtocol, string $data, int $subChunkCount) : string{
-		if($subChunkCount === 0 || $data === ''){
+	public function translateChunkOutbound(int $clientProtocol, string $data, int $subChunkCount, int $dimensionId) : string{
+		if($data === ''){
 			return $data;
 		}
 
@@ -67,6 +73,10 @@ final class ChunkTranslator{
 			$translated++;
 		}
 
+		if($clientProtocol >= ProtocolVersion::NEGATIVE_CHUNK_HEIGHT && $this->biomeTranslator->hasBiomeList($clientProtocol)){
+			$this->translateBiomes($reader, $writer, $clientProtocol, $dimensionId);
+		}
+
 		if($reader->getUnreadLength() > 0){
 			$writer->writeByteArray($reader->readByteArray($reader->getUnreadLength()));
 		}
@@ -74,6 +84,28 @@ final class ChunkTranslator{
 		Debugger::debug("ChunkTranslator: protocol=$clientProtocol subchunks=$translated mapped={$this->mappedCount} fallback={$this->fallbackCount}");
 
 		return $writer->getData();
+	}
+
+	private function translateBiomes(ByteBufferReader $reader, ByteBufferWriter $writer, int $clientProtocol, int $dimensionId) : void{
+		[$min, $max] = ChunkSerializer::getDimensionChunkBounds($dimensionId);
+		for($y = $min; $y <= $max; $y++){
+			$flags = Byte::readUnsigned($reader);
+			Byte::writeUnsigned($writer, $flags);
+			$bitsPerBlock = $flags >> 1;
+			if($bitsPerBlock === self::COPY_PREVIOUS_BIOMES){
+				continue;
+			}
+
+			$paletteSize = 1;
+			if($bitsPerBlock !== 0){
+				$writer->writeByteArray($reader->readByteArray(PalettedBlockArray::getExpectedWordArraySize($bitsPerBlock)));
+				$paletteSize = VarInt::readSignedInt($reader);
+				VarInt::writeSignedInt($writer, $paletteSize);
+			}
+			for($i = 0; $i < $paletteSize; $i++){
+				VarInt::writeSignedInt($writer, $this->biomeTranslator->serverToClient($clientProtocol, VarInt::readSignedInt($reader)));
+			}
+		}
 	}
 
 	private function mapId(int $clientProtocol, int $runtimeId) : int{

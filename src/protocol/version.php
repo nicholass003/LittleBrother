@@ -121,6 +121,8 @@ final class ProtocolVersion{
 		self::BE_0_14_0_P,
 	];
 
+	public const NEGATIVE_CHUNK_HEIGHT = self::BE_1_18_0;
+
 	// Protocol version number
 	public const BE_1_27_0 = 2272;
 	public const BE_1_26_70 = 2259;

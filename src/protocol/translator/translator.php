@@ -28,6 +28,7 @@ use Nicholass003\Axiom\Axiom;
 use Nicholass003\Axiom\Packet\AddActorPacket;
 use Nicholass003\Axiom\Packet\AddItemActorPacket;
 use Nicholass003\Axiom\Packet\AddPlayerPacket;
+use Nicholass003\Axiom\Packet\BiomeDefinitionListPacket;
 use Nicholass003\Axiom\Packet\CraftingDataPacket;
 use Nicholass003\Axiom\Packet\CreativeContentPacket;
 use Nicholass003\Axiom\Packet\InventoryContentPacket;
@@ -52,6 +53,7 @@ use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddActorTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddItemActorTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AddPlayerTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\BiomeDefinitionListTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CraftingDataTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CreativeContentTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryContentTranslationHandler;
@@ -126,6 +128,7 @@ final class PacketTranslator{
 		$this->packetHandlers[UpdateBlockSyncedPacket::ID] = new UpdateBlockSyncedTranslationHandler($blockMapper);
 		$this->packetHandlers[UpdateSubChunkBlocksPacket::ID] = new UpdateSubChunkBlocksTranslationHandler($blockMapper);
 
+		$this->packetHandlers[BiomeDefinitionListPacket::ID] = new BiomeDefinitionListTranslationHandler($this->plugin->getBiomeTranslator());
 		$this->packetHandlers[LevelChunkPacket::ID] = new LevelChunkRuntimeHandler($chunkTranslator);
 	}
 

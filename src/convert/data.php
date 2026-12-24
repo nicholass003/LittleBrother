@@ -43,6 +43,14 @@ final class BedrockData{
 		return $this->path . "/data_driven_blocks.nbt";
 	}
 
+	public function biomeDefinitions() : string{
+		return $this->path . "/biome_definitions.nbt";
+	}
+
+	public function biomeIdMap() : string{
+		return $this->path . "/biome_id_map.json";
+	}
+
 	public function requiredItemList() : string{
 		return $this->path . "/required_item_list.json";
 	}

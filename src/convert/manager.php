@@ -46,6 +46,10 @@ final class BedrockDataManager{
 		$this->scanDirs();
 	}
 
+	public function has(int $protocol) : bool{
+		return isset($this->protocolDirs[$protocol]);
+	}
+
 	private function scanDirs() : void{
 		$base = $this->dataPath . '/bedrock';
 
