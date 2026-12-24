@@ -128,6 +128,7 @@ final class ProtocolVersion{
 	public const NEGATIVE_CHUNK_HEIGHT = self::BE_1_18_0;
 	public const SINGLE_VALUE_PALETTE = self::BE_1_17_30;
 	public const GCM_ENCRYPTION = self::BE_1_16_210;
+	public const ITEM_EXTRA_DATA_LENGTH = self::BE_1_16_220;
 	public const ITEM_DESCRIPTORS = self::BE_1_19_30;
 	public const NETWORK_SETTINGS = self::BE_1_19_30;
 

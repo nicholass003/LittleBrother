@@ -25,6 +25,9 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Protocol\Translator;
 
 use Nicholass003\Axiom\Axiom;
+use Nicholass003\Axiom\Codec\CodecBuilder;
+use Nicholass003\Axiom\Codec\v428\Serializer\ItemStackSerializer;
+use Nicholass003\Axiom\Data\Type\ItemStack;
 use Nicholass003\Axiom\Packet\AddActorPacket;
 use Nicholass003\Axiom\Packet\AddItemActorPacket;
 use Nicholass003\Axiom\Packet\AddPlayerPacket;
@@ -114,6 +117,9 @@ final class PacketTranslator{
 	/** @var array<string, true> */
 	private array $loggedDrops = [];
 
+	/** @var array<string, CodecBuilder> */
+	private array $clientCodecs = [];
+
 	public function __construct(
 		private LittleBrother $plugin
 	){
@@ -160,8 +166,24 @@ final class PacketTranslator{
 		$this->inboundReplacers[AdventureSettingsPacket::ID] = $this->inboundReplacers[RequestAbilityPacket::ID] = new FlyingReplacer();
 	}
 
+	private function getClientCodecs(int $protocol, ?MinecraftVersionNetwork $mc) : CodecBuilder{
+		if($protocol >= ProtocolVersion::ITEM_EXTRA_DATA_LENGTH){
+			return Axiom::for($protocol, $mc);
+		}
+		$key = $protocol . "|" . ($mc?->__toString() ?? "*");
+		if(!isset($this->clientCodecs[$key])){
+			$builder = Axiom::for($protocol, $mc);
+			$shieldId = $this->plugin->getItemTableManager()->get($protocol)?->getServerId("minecraft:shield");
+			if($shieldId !== null){
+				$builder->getCodecType()->override(ItemStack::class, new ItemStackSerializer($shieldId));
+			}
+			$this->clientCodecs[$key] = $builder;
+		}
+		return $this->clientCodecs[$key];
+	}
+
 	public function translateInbound(int $protocol, string $payload, ?MinecraftVersionNetwork $mc = null) : ?string{
-		$builderSource = Axiom::for($protocol, $mc);
+		$builderSource = $this->getClientCodecs($protocol, $mc);
 		$builderTarget = Axiom::for(ProtocolInfo::CURRENT_PROTOCOL);
 
 		$debug = Debugger::isDebugEnabled();
@@ -295,7 +317,7 @@ final class PacketTranslator{
 
 	public function translateOutbound(int $protocol, string $payload, ?MinecraftVersionNetwork $mc = null) : ?string{
 		$builderSource = Axiom::for(ProtocolInfo::CURRENT_PROTOCOL);
-		$builderTarget = Axiom::for($protocol, $mc);
+		$builderTarget = $this->getClientCodecs($protocol, $mc);
 
 		$debug = Debugger::isDebugEnabled();
 		$log = Debugger::isLogEnabled();
