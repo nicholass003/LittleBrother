@@ -38,6 +38,7 @@ use const PHP_INT_MAX;
 final class ChunkTranslator{
 
 	private const COPY_PREVIOUS_BIOMES = 127;
+	private const FLAT_BIOMES_SIZE = 256;
 
 	private int $mappedCount = 0;
 	private int $fallbackCount = 0;
@@ -78,7 +79,7 @@ final class ChunkTranslator{
 		}
 
 		if($clientProtocol < ProtocolVersion::SIGN_SIDES){
-			$this->translateTiles($reader, $writer);
+			$this->translateTiles($reader, $writer, $clientProtocol);
 		}
 
 		if($reader->getUnreadLength() > 0){
@@ -90,7 +91,10 @@ final class ChunkTranslator{
 		return $writer->getData();
 	}
 
-	private function translateTiles(ByteBufferReader $reader, ByteBufferWriter $writer) : void{
+	private function translateTiles(ByteBufferReader $reader, ByteBufferWriter $writer, int $clientProtocol) : void{
+		if($clientProtocol < ProtocolVersion::NEGATIVE_CHUNK_HEIGHT){
+			$writer->writeByteArray($reader->readByteArray(self::FLAT_BIOMES_SIZE));
+		}
 		$borderBlocks = Byte::readUnsigned($reader);
 		Byte::writeUnsigned($writer, $borderBlocks);
 		$writer->writeByteArray($reader->readByteArray($borderBlocks));

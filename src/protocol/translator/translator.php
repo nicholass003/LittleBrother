@@ -54,6 +54,7 @@ use Nicholass003\Axiom\Packet\UpdateBlockSyncedPacket;
 use Nicholass003\Axiom\Packet\UpdateSubChunkBlocksPacket;
 use Nicholass003\Axiom\Packet\VirtualContainerOpenPacket;
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Convert\Block\FlatChunkConverter;
 use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AbilitiesReplacer;
@@ -150,7 +151,7 @@ final class PacketTranslator{
 
 		$this->packetHandlers[BlockActorDataPacket::ID] = new BlockActorDataTranslationHandler();
 		$this->packetHandlers[BiomeDefinitionListPacket::ID] = new BiomeDefinitionListTranslationHandler($this->plugin->getBiomeTranslator());
-		$this->packetHandlers[LevelChunkPacket::ID] = new LevelChunkRuntimeHandler($chunkTranslator);
+		$this->packetHandlers[LevelChunkPacket::ID] = new LevelChunkRuntimeHandler($chunkTranslator, new FlatChunkConverter($this->plugin->getBiomeTranslator()));
 
 		$this->outboundReplacers[UpdateAbilitiesPacket::ID] = new AbilitiesReplacer();
 		$this->inboundReplacers[AdventureSettingsPacket::ID] = $this->inboundReplacers[RequestAbilityPacket::ID] = new FlyingReplacer();
