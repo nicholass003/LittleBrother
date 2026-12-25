@@ -32,6 +32,7 @@ use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\event\server\DataPacketSendEvent;
+use pocketmine\event\server\LowMemoryEvent;
 use pocketmine\event\server\NetworkInterfaceRegisterEvent;
 use pocketmine\network\mcpe\cache\StaticPacketCache;
 use pocketmine\network\mcpe\handler\LoginPacketHandler;
@@ -122,6 +123,10 @@ class EventListener implements Listener{
 			$entries[$entry->getName()] = $entry;
 		}
 		$packet->blockPalette = array_values($entries);
+	}
+
+	public function onLowMemory(LowMemoryEvent $event) : void{
+		$this->plugin->getPacketBatchTranslator()->clearCache();
 	}
 
 	public function onPlayerQuit(PlayerQuitEvent $event) : void{
