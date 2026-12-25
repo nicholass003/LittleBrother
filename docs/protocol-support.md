@@ -114,6 +114,10 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 
 Experimental protocols may not support all packets, gameplay systems, or runtime mappings. Issues such as desync, visual glitches, missing interactions, or packet incompatibilities may still occur.
 
+### Clients below 1.20.0
+
+These versions do not send a login that Xbox Live has verified (tested with 1.16.100, 1.18.30 and 1.19.50). With `xbox-auth=on` they are refused, unless players may [sign in with a code](xbox-code-login.md).
+
 ### Clients below 1.16.100
 
 These versions were tested with a simulated client only (login, chunks, chat, commands, movement, breaking and placing blocks, dropping items, crafting, chests), not with the real game yet.
