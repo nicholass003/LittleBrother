@@ -25,6 +25,10 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Convert\Block;
 
 use pocketmine\data\bedrock\block\BlockStateData;
+use pocketmine\data\bedrock\block\BlockStateNames;
+use pocketmine\data\bedrock\block\BlockStateStringValues;
+use pocketmine\nbt\tag\ByteTag;
+use pocketmine\nbt\tag\StringTag;
 use pocketmine\nbt\tag\Tag;
 use pocketmine\network\mcpe\convert\BlockStateDictionary;
 use pocketmine\network\mcpe\convert\BlockStateDictionaryEntry;
@@ -42,7 +46,7 @@ use const ARRAY_FILTER_USE_BOTH;
 final class BlockTableLoader{
 
 	//increase when build() gives a different result, so cached tables are rebuilt
-	private const TABLE_VERSION = 4;
+	private const TABLE_VERSION = 5;
 
 	private function __construct(){}
 
@@ -118,7 +122,8 @@ final class BlockTableLoader{
 			}
 		}
 
-		return [self::fillFromBaseStates($server, $serverPalette, $serverToClient), $clientToServer];
+		$serverToClient = self::fillFromBaseStates($server, $serverPalette, $serverToClient);
+		return [self::joinDoorHalves($server, $serverPalette, $serverToClient), $clientToServer];
 	}
 
 	/**
@@ -155,5 +160,37 @@ final class BlockTableLoader{
 		}
 
 		return $serverToClient;
+	}
+
+	/**
+	 * @param list<BlockStateData> $serverPalette
+	 * @param array<int, int|null> $serverToClient
+	 *
+	 * @return array<int, int|null>
+	 */
+	private static function joinDoorHalves(BlockStateDictionary $server, array $serverPalette, array $serverToClient) : array{
+		$joined = $serverToClient;
+		foreach($serverPalette as $id => $state){
+			$hinge = $state->getState(BlockStateNames::DOOR_HINGE_BIT);
+			if($hinge === null){
+				continue;
+			}
+			$otherHinge = new ByteTag(1 - (int) $hinge->getValue());
+			$otherId = $server->lookupStateIdFromData(BlockStateData::current($state->getName(), [BlockStateNames::DOOR_HINGE_BIT => $otherHinge] + $state->getStates()));
+			if($otherId === null || ($serverToClient[$id] === null) === ($serverToClient[$otherId] === null)){
+				continue; //unknown door, or a client that has all states
+			}
+			if($state->getState(BlockStateNames::UPPER_BLOCK_BIT)?->getValue() !== 1){
+				$joined[$id] = $serverToClient[$id] ?? $serverToClient[$otherId];
+				continue;
+			}
+			//their upper half only has the hinge, in the same bit as the first one of the direction
+			$upperId = $server->lookupStateIdFromData(BlockStateData::current($state->getName(), [
+				BlockStateNames::MC_CARDINAL_DIRECTION => new StringTag($hinge->getValue() === 1 ? BlockStateStringValues::MC_CARDINAL_DIRECTION_WEST : BlockStateStringValues::MC_CARDINAL_DIRECTION_SOUTH),
+				BlockStateNames::OPEN_BIT => new ByteTag(0)
+			] + $state->getStates()));
+			$joined[$id] = $upperId === null ? null : $serverToClient[$upperId];
+		}
+		return $joined;
 	}
 }
