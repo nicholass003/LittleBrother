@@ -26,6 +26,7 @@ namespace Nicholass003\LittleBrother;
 
 use bStats\PocketmineMp\Metrics;
 use CortexPE\Commando\PacketHooker;
+use Nicholass003\LittleBrother\Auth\Xbox\XboxCodeLogin;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Convert\BiomeTranslator;
@@ -48,6 +49,7 @@ use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\SingletonTrait;
 use raklib\utils\InternetAddress;
+use Ramsey\Uuid\Uuid;
 use function array_filter;
 use function array_values;
 use function dirname;
@@ -74,6 +76,7 @@ class LittleBrother extends PluginBase{
 	private PacketBatchTranslator $packetBatchTranslator;
 	private RuntimeBlockMapper $runtimeBlockMapper;
 	private SessionPreparer $sessionPreparer;
+	private ?XboxCodeLogin $xboxCodeLogin = null;
 
 	public bool $isDebugEnabled = false;
 	public bool $isLogEnabled = false;
@@ -132,6 +135,7 @@ class LittleBrother extends PluginBase{
 
 		(new Metrics($this, 30103));
 
+		$this->registerXboxCodeLogin();
 		$this->registerLegacyTransport();
 	}
 
@@ -142,6 +146,18 @@ class LittleBrother extends PluginBase{
 				$network->unregisterInterface($interface);
 			}
 		}
+	}
+
+	private function registerXboxCodeLogin() : void{
+		if($this->getConfig()->getNested("xbox-code.enabled", false) !== true){
+			return;
+		}
+		$clientId = $this->getConfig()->getNested("xbox-code.client-id", "");
+		if(!is_string($clientId) || ($clientId !== "" && !Uuid::isValid($clientId))){
+			$this->getLogger()->error("Sign in with a code is disabled: xbox-code.client-id must be empty or the application id of Microsoft Entra");
+			return;
+		}
+		$this->xboxCodeLogin = new XboxCodeLogin($this->getServer()->getAsyncPool(), $this->getLogger(), $clientId);
 	}
 
 	/**
@@ -202,5 +218,6 @@ class LittleBrother extends PluginBase{
 	public function getBiomeTranslator() : BiomeTranslator{ return $this->biomeTranslator; }
 	public function getPacketBatchTranslator() : PacketBatchTranslator{ return $this->packetBatchTranslator; }
 	public function getRuntimeBlockMapper() : RuntimeBlockMapper{ return $this->runtimeBlockMapper; }
+	public function getXboxCodeLogin() : ?XboxCodeLogin{ return $this->xboxCodeLogin; }
 	public function getSessionPreparer() : SessionPreparer{ return $this->sessionPreparer; }
 }

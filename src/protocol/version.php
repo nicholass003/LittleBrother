@@ -245,6 +245,7 @@ final class ProtocolVersion{
 	public const COMPRESSION_ID = self::BE_1_20_60;
 	public const SIGN_SIDES = self::BE_1_19_80;
 	public const COMMAND_TYPES = self::BE_1_20_70;
+	public const XBOX_CERTIFICATE = self::BE_1_20_0;
 	public const FLYING_INPUT = self::BE_1_20_30;
 	public const NEGATIVE_CHUNK_HEIGHT = self::BE_1_18_0;
 	public const SINGLE_VALUE_PALETTE = self::BE_1_17_30;

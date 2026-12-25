@@ -26,6 +26,8 @@ namespace Nicholass003\LittleBrother\Auth;
 
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use pocketmine\player\PlayerInfo;
+use pocketmine\player\XboxLivePlayerInfo;
+use Ramsey\Uuid\UuidInterface;
 
 final class AuthResult{
 
@@ -40,4 +42,18 @@ final class AuthResult{
 		/** @var list<string>|null */
 		public readonly ?array $legacyChain = null
 	){}
+
+	public function withXboxAccount(string $gamertag, string $xuid, UuidInterface $uuid) : self{
+		$info = $this->playerInfo;
+		return new self(
+			new XboxLivePlayerInfo($xuid, $gamertag, $uuid, $info->getSkin(), $info->getLocale(), $info->getExtraData()),
+			$this->clientData,
+			$this->token,
+			$this->clientDataJwt,
+			$this->clientPublicKey,
+			$this->keyId,
+			$this->minecraftVersion,
+			$this->legacyChain
+		);
+	}
 }

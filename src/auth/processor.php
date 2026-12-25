@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Auth;
 
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Auth\Xbox\XboxAccount;
 use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use pocketmine\entity\InvalidSkinException;
@@ -348,6 +349,17 @@ final class LoginProcessor{
 		$plugin = LittleBrother::getInstance();
 		$protocol = $plugin->getProtocolStorage()->getProtocol($session);
 		if($protocol === null || $error !== null || ($authRequired && !$authenticated)){
+			$codeLogin = $plugin->getXboxCodeLogin();
+			if($protocol !== null && $protocol < ProtocolVersion::XBOX_CERTIFICATE && $error === null && $clientPublicKey !== null && $codeLogin !== null){
+				$codeLogin->verify(
+					$session,
+					$result->playerInfo,
+					$clientPublicKey,
+					EncryptionContext::$ENABLED && $protocol >= ProtocolVersion::CURRENT_PACKETS,
+					static fn(XboxAccount $account) => self::complete($session, $result->withXboxAccount($account->gamertag, $account->xuid, self::calculateUuidFromXuid($account->xuid)), true, $authRequired, null, $clientPublicKey)
+				);
+				return;
+			}
 			if($error === null && $result->legacyChain !== null){
 				$session->getLogger()->info("Login refused: " . self::describeLegacyChain($result->legacyChain));
 			}
@@ -363,7 +375,7 @@ final class LoginProcessor{
 	/** @param list<string> $chain */
 	private static function describeLegacyChain(array $chain) : string{
 		if(count($chain) === 1){
-			return "the client is not signed in to Xbox Live";
+			return "the client sent no certificate of Mojang, enable xbox-code in the config to let it sign in with a code";
 		}
 		[$header, ] = JwtUtils::parse($chain[1]); //the first certificate is signed by the client itself
 		$key = $header["x5u"] ?? null;
