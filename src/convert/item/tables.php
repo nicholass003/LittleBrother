@@ -71,11 +71,15 @@ final class ItemTableManager{
 		if(!is_array($items)){
 			throw new \RuntimeException("Invalid item list of protocol $protocol");
 		}
+		$ids = array_map(static fn(array $entry) : int => $entry["runtime_id"], $items);
+		$hasServerIds = $protocol >= ProtocolVersion::SERVER_ITEM_IDS;
 		return new ItemTable(
 			array_map(static fn(array $entry) : bool => (bool) ($entry["component_based"] ?? false), $items),
 			array_values(TypeConverter::getInstance()->getItemTypeDictionary()->getEntries()),
 			GlobalItemDataHandlers::getUpgrader()->getIdMetaUpgrader(),
-			$protocol < ProtocolVersion::SERVER_ITEM_IDS ? array_map(static fn(array $entry) : int => $entry["runtime_id"], $items) : [],
+			//the id of a block item belongs to its block, the client does not take another one
+			$hasServerIds ? array_filter($ids, static fn(int $id) => $id < ItemTable::FIRST_ITEM_ID) : $ids,
+			$hasServerIds,
 			array_filter(array_map(static fn(array $entry) : ?array => $entry["metas"] ?? null, $items))
 		);
 	}

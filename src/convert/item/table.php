@@ -38,6 +38,8 @@ use function str_starts_with;
 
 final class ItemTable{
 
+	public const FIRST_ITEM_ID = 256;
+
 	private const VANILLA_PREFIX = "minecraft:";
 	private const PLACEHOLDER = "minecraft:info_update";
 	private const VERSION_NONE = 2;
@@ -77,7 +79,8 @@ final class ItemTable{
 		private array $clientItems,
 		array $serverEntries,
 		ItemIdMetaUpgrader $upgrader,
-		array $fixedClientIds = [],
+		array $fixedClientIds,
+		bool $hasCustomItems,
 		private array $knownMetas = []
 	){
 		$nextId = 0;
@@ -85,7 +88,7 @@ final class ItemTable{
 			$this->serverIds[$entry->getStringId()] = $entry->getNumericId();
 			$this->serverEntries[$entry->getNumericId()] = $entry;
 			$nextId = max($nextId, $entry->getNumericId());
-			if($fixedClientIds === [] && !str_starts_with($entry->getStringId(), self::VANILLA_PREFIX)){
+			if($hasCustomItems && !str_starts_with($entry->getStringId(), self::VANILLA_PREFIX)){
 				$this->customEntries[] = $entry;
 			}
 		}
@@ -111,11 +114,16 @@ final class ItemTable{
 		$this->buildVariants($upgrader);
 
 		foreach($this->serverIds as $name => $id){
-			if(!isset($usedIds[$id]) && !isset($this->serverToClient[$id]) && ($fixedClientIds !== [] || str_starts_with($name, self::VANILLA_PREFIX))){
+			if(!isset($usedIds[$id]) && !isset($this->serverToClient[$id]) && (!$hasCustomItems || str_starts_with($name, self::VANILLA_PREFIX))){
 				$this->serverToClient[$id] = null;
 			}
 		}
 
+		foreach($this->ids as $name => $id){
+			if($id < self::FIRST_ITEM_ID && !isset($fixedClientIds[$name])){
+				$fixedClientIds[$name] = ++$nextId; //a block of the server, but not of the client
+			}
+		}
 		foreach($fixedClientIds as $name => $fixedId){
 			$this->fixedIds[$this->ids[$name]] = $fixedId;
 			$this->idsByFixedId[$fixedId] = $this->ids[$name];
@@ -166,8 +174,8 @@ final class ItemTable{
 		foreach($this->ids as $name => $id){
 			$entry = $this->serverEntries[$id] ?? null;
 			$entries[] = $entry !== null ?
-				self::convertEntry($name, $entry) :
-				new ItemTypeEntry($name, $id, false, self::VERSION_NONE, self::EMPTY_NBT);
+				self::convertEntry($name, $this->fixedIds[$id] ?? $id, $entry) :
+				new ItemTypeEntry($name, $this->fixedIds[$id] ?? $id, false, self::VERSION_NONE, self::EMPTY_NBT);
 		}
 		return [...$entries, ...$this->getCustomEntries()];
 	}
@@ -176,13 +184,13 @@ final class ItemTable{
 	public function getCustomEntries() : array{
 		$entries = [];
 		foreach($this->customEntries as $entry){
-			$entries[] = self::convertEntry($entry->getStringId(), $entry);
+			$entries[] = self::convertEntry($entry->getStringId(), $entry->getNumericId(), $entry);
 		}
 		return $entries;
 	}
 
-	private static function convertEntry(string $name, ServerItemTypeEntry $entry) : ItemTypeEntry{
-		return new ItemTypeEntry($name, $entry->getNumericId(), $entry->isComponentBased(), $entry->getVersion(), $entry->getComponentNbt()->getEncodedNbt());
+	private static function convertEntry(string $name, int $id, ServerItemTypeEntry $entry) : ItemTypeEntry{
+		return new ItemTypeEntry($name, $id, $entry->isComponentBased(), $entry->getVersion(), $entry->getComponentNbt()->getEncodedNbt());
 	}
 
 	public function isKnown(int $serverId) : bool{
