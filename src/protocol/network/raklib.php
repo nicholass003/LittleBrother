@@ -29,14 +29,13 @@ use pocketmine\network\mcpe\raklib\RakLibServer;
 use pocketmine\network\mcpe\raklib\SnoozeAwarePthreadsChannelWriter;
 use raklib\server\ipc\RakLibToUserThreadMessageSender;
 use raklib\server\ipc\UserToRakLibThreadMessageReceiver;
-use raklib\server\Server;
 use raklib\server\ServerSocket;
 use raklib\utils\ExceptionTraceCleaner;
 use function gc_disable;
 use function ini_set;
 
 final class MultiVersionRakLibServer extends RakLibServer{
-	private const OLDER_RAKNET_VERSIONS = [10];
+	private const OLDER_RAKNET_VERSIONS = [10, 9, ...MultiVersionServer::OLDEST_VERSIONS];
 	private const MAX_SPLIT_PARTS = 512;
 
 	protected function onRun() : void{
@@ -46,7 +45,7 @@ final class MultiVersionRakLibServer extends RakLibServer{
 		ini_set("display_startup_errors", '1');
 		\GlobalLogger::set($this->logger);
 
-		$manager = new Server(
+		$manager = new MultiVersionServer(
 			$this->serverId,
 			$this->logger,
 			new ServerSocket($this->address->deserialize()),
@@ -55,7 +54,7 @@ final class MultiVersionRakLibServer extends RakLibServer{
 			new UserToRakLibThreadMessageReceiver(new PthreadsChannelReader($this->mainToThreadBuffer)),
 			new RakLibToUserThreadMessageSender(new SnoozeAwarePthreadsChannelWriter($this->threadToMainBuffer, $this->sleeperEntry->createNotifier())),
 			new ExceptionTraceCleaner($this->mainPath),
-			recvMaxSplitParts: self::MAX_SPLIT_PARTS
+			maxSplitParts: self::MAX_SPLIT_PARTS
 		);
 		$this->synchronized(function() : void{
 			$this->ready = true;
