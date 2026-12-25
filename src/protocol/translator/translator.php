@@ -101,7 +101,9 @@ use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
 use pocketmine\network\mcpe\protocol\DataPacket;
+use pocketmine\network\mcpe\protocol\PacketPool;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
+use pocketmine\network\mcpe\protocol\ServerboundPacket;
 use pocketmine\utils\TextFormat;
 use function base64_encode;
 use function bin2hex;
@@ -249,6 +251,10 @@ final class PacketTranslator{
 		[$replacer, $firstProtocolWithout] = $this->inboundReplacers[$packetId] ?? [null, 0];
 		if($protocol >= $firstProtocolWithout){
 			$replacer = null;
+		}
+		if($replacer === null && !PacketPool::getInstance()->getPacketById($packetId) instanceof ServerboundPacket){
+			$this->dropUnsupported("IN", $protocol, $packetId, "only the server may send it");
+			return null;
 		}
 		if($codecTarget === null && $replacer === null){
 			$this->dropUnsupported("IN", $protocol, $packetId, "no codec in server protocol " . ProtocolInfo::CURRENT_PROTOCOL);

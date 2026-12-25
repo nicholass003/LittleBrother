@@ -42,6 +42,9 @@ use function strlen;
 use function substr;
 
 class PacketBatchTranslator{
+	//PocketMine disconnects a client that sends this many at once
+	public const MAX_INBOUND_PACKETS = 300;
+
 	private Compressor $compressor;
 
 	private bool $bypassTranslation = false;
@@ -119,8 +122,12 @@ class PacketBatchTranslator{
 
 		try{
 			$packets = [];
+			$count = 0;
 
 			foreach(PacketBatch::decodeRaw($reader) as $buffer){
+				if($inbound && ++$count > self::MAX_INBOUND_PACKETS){
+					break;
+				}
 				$packetReader = new ByteBufferReader($buffer);
 
 				$header = VarInt::readUnsignedInt($packetReader);
