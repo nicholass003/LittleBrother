@@ -29,6 +29,7 @@ use Nicholass003\LittleBrother\Legacy\Action\Chat;
 use Nicholass003\LittleBrother\Legacy\Action\Movement;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\VarInt;
+use pocketmine\network\mcpe\compression\ZlibCompressor;
 use pocketmine\network\mcpe\protocol\ActorEventPacket;
 use pocketmine\network\mcpe\protocol\AnimatePacket as ServerAnimatePacket;
 use pocketmine\network\mcpe\protocol\DataPacket;
@@ -40,6 +41,7 @@ use pocketmine\network\mcpe\protocol\TextPacket as ServerTextPacket;
 use pocketmine\network\mcpe\protocol\types\ActorEvent;
 use pocketmine\Server;
 use function in_array;
+use function substr;
 
 final class ServerPackets{
 	private const ANIMATE_SWING = 1;
@@ -103,8 +105,11 @@ final class ServerPackets{
 
 	/** @return \Generator<int, DataPacket> */
 	private function read(string $payload) : \Generator{
-		if($payload === "" || $payload[0] === self::COMPRESSED_PREFIX){
+		if($payload === ""){
 			return;
+		}
+		if($payload[0] === self::COMPRESSED_PREFIX){
+			$payload = ZlibCompressor::getInstance()->decompress(substr($payload, 1));
 		}
 		foreach(PacketBatch::decodeRaw(new ByteBufferReader($payload)) as $buffer){
 			if(!in_array(VarInt::unpackUnsignedInt($buffer) & DataPacket::PID_MASK, self::TRANSLATED, true)){
