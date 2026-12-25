@@ -30,6 +30,7 @@ use Nicholass003\Axiom\Data\Type\Inventory\ReleaseItemTransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\TransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\UseItemOnEntityTransactionData;
 use Nicholass003\Axiom\Data\Type\Inventory\UseItemTransactionData;
+use Nicholass003\Axiom\Enum\InventoryActionSourceType;
 use Nicholass003\Axiom\Enum\PredictedResult;
 use Nicholass003\Axiom\Packet\InventoryTransactionPacket;
 use Nicholass003\Axiom\Packet\Packet;
@@ -119,7 +120,7 @@ class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslation
 			$newNewItem = $action->newItem !== null ? $this->translateWrapper($action->newItem, $protocol, $inbound) : null;
 
 			$newActions[] = new NetworkInventoryAction(
-				sourceType: $action->sourceType,
+				sourceType: $inbound && $action->sourceType === InventoryActionSourceType::CRAFTING_GRID ? InventoryActionSourceType::TODO : $action->sourceType,
 				windowId: $action->windowId,
 				sourceFlags: $action->sourceFlags,
 				inventorySlot: $action->inventorySlot,

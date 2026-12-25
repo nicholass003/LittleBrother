@@ -36,6 +36,8 @@ use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyNetworkInterface;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyTransport;
 use Nicholass003\LittleBrother\Protocol\OlderClientActions;
+use Nicholass003\LittleBrother\Protocol\OlderClientSpawn;
+use Nicholass003\LittleBrother\Protocol\OlderClientTransactions;
 use Nicholass003\LittleBrother\Protocol\ProtocolStorage;
 use Nicholass003\LittleBrother\Protocol\SessionPreparer;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
@@ -122,6 +124,8 @@ class LittleBrother extends PluginBase{
 
 		$this->getServer()->getPluginManager()->registerEvents(new EventListener($this), $this);
 		$this->getServer()->getPluginManager()->registerEvents(new OlderClientActions($this->protocolStorage), $this);
+		$this->getServer()->getPluginManager()->registerEvents(new OlderClientSpawn($this->protocolStorage, $this->getScheduler()), $this);
+		$this->getServer()->getPluginManager()->registerEvents(new OlderClientTransactions($this->protocolStorage, $this->getServer()->getCraftingManager()), $this);
 
 		(new Metrics($this, 30103));
 
