@@ -78,8 +78,49 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 | 428      | 1.16.210          | Experimental             |
 | 422      | 1.16.200          | Experimental             |
 | 419      | 1.16.100          | Experimental             |
+| 408      | 1.16.20           | Experimental             |
+| 407      | 1.16.0            | Experimental             |
+| 390      | 1.14.60           | Experimental             |
+| 389      | 1.14.0            | Experimental             |
+| 388      | 1.13.0            | Experimental             |
+| 361      | 1.12.0            | Experimental             |
+| 354      | 1.11.0            | Experimental             |
+| 340      | 1.10.0            | Experimental             |
+| 332      | 1.9.0             | Experimental             |
+| 313      | 1.8.0             | Experimental             |
+| 291      | 1.7.0             | Experimental             |
+| 282      | 1.6.0             | Experimental             |
+| 274      | 1.5.0             | Experimental             |
+| 261      | 1.4.0             | Experimental             |
+| 223      | 1.2.13            | Experimental             |
+| 201      | 1.2.10            | Experimental             |
+| 160      | 1.2.7             | Experimental             |
+| 150      | 1.2.6             | Experimental             |
+| 141      | 1.2.5             | Experimental             |
+| 137      | 1.2.0             | Experimental             |
+| 113      | 1.1.0             | Experimental             |
+| 107      | 1.0.7             | Experimental             |
+| 106      | 1.0.6             | Experimental             |
+| 105      | 1.0.5             | Experimental             |
+| 102      | 1.0.4             | Experimental             |
+| 101      | 1.0.3             | Experimental             |
+| 100      | 1.0.0             | Experimental             |
+| 92       | 1.0.0.1           | Experimental             |
+| 91       | 0.16.0            | Experimental             |
+| 84       | 0.15.10           | Experimental             |
+| 83       | 0.15.9            | Experimental             |
+| 82       | 0.15.4            | Experimental             |
+| 81       | 0.15.0            | Experimental             |
 
 Experimental protocols may not support all packets, gameplay systems, or runtime mappings. Issues such as desync, visual glitches, missing interactions, or packet incompatibilities may still occur.
+
+### Clients below 1.16.100
+
+These versions were tested with a simulated client only (login, chunks, chat, commands, movement, breaking and placing blocks, dropping items, crafting, chests), not with the real game yet.
+
+* **0.15 to 1.1 (81 to 113)**: the connection is not encrypted, so the server cannot prove that the owner of a login is the one who sends it. Do not open a public server with `xbox-auth=off` for them.
+* 0.15 and 0.16 only show the world up to y 127, 0.15 does not use the resource packs of the server.
+* Flower pots and item frames may look empty for 1.2 to 1.12.
 
 ---
 
