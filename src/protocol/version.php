@@ -271,6 +271,7 @@ final class ProtocolVersion{
 	public const OWN_ACTOR_ID = self::BE_1_0_0_P;
 	public const VARINTS = self::BE_0_16_0;
 	public const RESOURCE_PACKS = self::BE_0_16_0;
+	public const LEVEL_SOUNDS = self::BE_0_16_0;
 	public const SERVER_ITEM_IDS = self::BE_1_16_100;
 	public const RAW_DEFLATE = self::BE_1_16_0;
 	public const ITEM_STACK_REQUESTS = self::BE_1_16_0;

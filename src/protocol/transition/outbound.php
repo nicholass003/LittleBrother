@@ -27,6 +27,7 @@ namespace Nicholass003\LittleBrother\Protocol\Transition;
 use Nicholass003\Axiom\Data\Type\BlockPosition;
 use Nicholass003\Axiom\Enum\ActorEventType;
 use Nicholass003\Axiom\Enum\LevelEventType;
+use Nicholass003\Axiom\Enum\LevelSoundType;
 use Nicholass003\Axiom\Enum\MovePlayerMode;
 use Nicholass003\Axiom\Enum\PlayStatusType;
 use Nicholass003\Axiom\Enum\TextType;
@@ -70,6 +71,7 @@ final class OutboundConverter{
 	private const COMMAND_OVERLOADS = ["default" => ["input" => ["parameters" => [["name" => "args", "type" => "rawtext", "optional" => true]]], "output" => []]];
 
 	private const SOUND_PITCH = 1;
+	private const PLACE_SOUND_EVENT = 1052; //of 0.15 only, later it is the sound of a totem
 	private const SOUND_POSITION_SCALE = 8;
 
 	/** @var array<int, \Closure> */
@@ -571,6 +573,16 @@ final class OutboundConverter{
 
 	/** @return list<Packet\Packet> */
 	private function convertLevelSound(TransitionSession $session, Packet\LevelSoundEventPacket $packet) : array{
+		if($session->protocol < ProtocolVersion::LEVEL_SOUNDS){
+			if($packet->sound !== LevelSoundType::PLACE){
+				return [];
+			}
+			$result = new Transition\LevelEventPacket();
+			$result->eventId = self::PLACE_SOUND_EVENT;
+			$result->position = $packet->position;
+			$result->eventData = $packet->extraData;
+			return [$result];
+		}
 		$sound = $this->soundIds->get($session->protocol, $packet->sound);
 		if($sound === null){
 			return [];
