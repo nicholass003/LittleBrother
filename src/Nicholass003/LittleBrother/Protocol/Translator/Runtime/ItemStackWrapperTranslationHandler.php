@@ -24,9 +24,8 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\ItemStack;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\ItemStackWrapper;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\ItemStackWrapper;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
 
 abstract class ItemStackWrapperTranslationHandler extends RuntimeIdTranslationHandler{
 
@@ -52,15 +51,7 @@ abstract class ItemStackWrapperTranslationHandler extends RuntimeIdTranslationHa
 			return $wrapper; // keep as is
 		}
 
-		$newStack = new ItemStack(
-			$stack->id,
-			$stack->meta,
-			$stack->count,
-			$this->translateBlockId($stack->blockRuntimeId, $protocol, $inbound),
-			$stack->rawExtraData
-		);
-
-		return new ItemStackWrapper($wrapper->stackId, $newStack, $wrapper->stackIdVariant);
+		return new ItemStackWrapper($wrapper->stackId, $this->translateItemStack($stack, $protocol, $inbound), $wrapper->stackIdVariant);
 	}
 
 	/**

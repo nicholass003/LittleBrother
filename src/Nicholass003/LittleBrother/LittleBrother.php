@@ -24,24 +24,32 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\bStats\PocketmineMp\Metrics;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\CortexPE\Commando\PacketHooker;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Registry\LevelSoundTypeRegistry;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\bStats\PocketmineMp\Metrics;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\CortexPE\Commando\PacketHooker;
+use Nicholass003\LittleBrother\Auth\Xbox\XboxCodeLogin;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
+use Nicholass003\LittleBrother\Convert\BiomeTranslator;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
 use Nicholass003\LittleBrother\Convert\Item\ItemRuntimeIdMapper;
+use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyNetworkInterface;
 use Nicholass003\LittleBrother\Legacy\Network\LegacyTransport;
+use Nicholass003\LittleBrother\Protocol\OlderClientActions;
+use Nicholass003\LittleBrother\Protocol\OlderClientSpawn;
+use Nicholass003\LittleBrother\Protocol\OlderClientTransactions;
 use Nicholass003\LittleBrother\Protocol\ProtocolStorage;
+use Nicholass003\LittleBrother\Protocol\SessionPreparer;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionListener;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\plugin\PluginBase;
-use pocketmine\utils\Filesystem;
 use pocketmine\utils\SingletonTrait;
 use raklib\utils\InternetAddress;
+use Ramsey\Uuid\Uuid;
 use function array_filter;
 use function array_values;
 use function dirname;
@@ -50,7 +58,6 @@ use function is_array;
 use function is_bool;
 use function is_int;
 use function is_string;
-use function json_decode;
 use const FILTER_FLAG_IPV4;
 use const FILTER_VALIDATE_IP;
 
@@ -64,8 +71,12 @@ class LittleBrother extends PluginBase{
 	private ChunkTranslator $chunkTranslator;
 	private BedrockDataManager $bedrockDataManager;
 	private ItemRuntimeIdMapper $itemRuntimeIdMapper;
+	private ItemTableManager $itemTableManager;
+	private BiomeTranslator $biomeTranslator;
 	private PacketBatchTranslator $packetBatchTranslator;
 	private RuntimeBlockMapper $runtimeBlockMapper;
+	private SessionPreparer $sessionPreparer;
+	private ?XboxCodeLogin $xboxCodeLogin = null;
 
 	public bool $isDebugEnabled = false;
 	public bool $isLogEnabled = false;
@@ -87,30 +98,44 @@ class LittleBrother extends PluginBase{
 		);
 
 		$this->runtimeBlockMapper = new RuntimeBlockMapper(
-			$this->bedrockDataManager
+			$this->bedrockDataManager,
+			$this->getServer()->getAsyncPool(),
+			$this->getDataFolder() . "cache/blocks"
 		);
 
 		$this->itemRuntimeIdMapper = new ItemRuntimeIdMapper(
 			$this->bedrockDataManager
 		);
 
-		$this->chunkTranslator = new ChunkTranslator(
+		$this->itemTableManager = new ItemTableManager(
+			$this->bedrockDataManager,
 			$this->runtimeBlockMapper
+		);
+
+		$this->biomeTranslator = new BiomeTranslator(
+			$this->bedrockDataManager
+		);
+
+		$this->chunkTranslator = new ChunkTranslator(
+			$this->runtimeBlockMapper,
+			$this->biomeTranslator
 		);
 
 		$this->translator = new PacketTranslator($this);
 
 		$this->protocolStorage = new ProtocolStorage();
-		$this->packetBatchTranslator = new PacketBatchTranslator($this->translator);
-
-		LevelSoundTypeRegistry::loadMappings(
-			json_decode(Filesystem::fileGetContents($this->bedrockDataManager->getDataPath() . "/bedrock/level_sound_id_map.json"), true)
-		);
+		$this->packetBatchTranslator = new PacketBatchTranslator($this->translator, new TransitionTranslator($this->translator, $this->itemTableManager));
+		$this->sessionPreparer = new SessionPreparer($this->protocolStorage, $this->packetBatchTranslator);
 
 		$this->getServer()->getPluginManager()->registerEvents(new EventListener($this), $this);
+		$this->getServer()->getPluginManager()->registerEvents(new OlderClientActions($this->protocolStorage), $this);
+		$this->getServer()->getPluginManager()->registerEvents(new OlderClientSpawn($this->protocolStorage, $this->getScheduler()), $this);
+		$this->getServer()->getPluginManager()->registerEvents(new OlderClientTransactions($this->protocolStorage, $this->getServer()->getCraftingManager()), $this);
+		$this->getServer()->getPluginManager()->registerEvents(new TransitionListener($this->protocolStorage, $this->getScheduler(), $this->getServer()->getCraftingManager()), $this);
 
 		(new Metrics($this, 30103));
 
+		$this->registerXboxCodeLogin();
 		$this->registerLegacyTransport();
 	}
 
@@ -121,6 +146,18 @@ class LittleBrother extends PluginBase{
 				$network->unregisterInterface($interface);
 			}
 		}
+	}
+
+	private function registerXboxCodeLogin() : void{
+		if($this->getConfig()->getNested("xbox-code.enabled", false) !== true){
+			return;
+		}
+		$clientId = $this->getConfig()->getNested("xbox-code.client-id", "");
+		if(!is_string($clientId) || ($clientId !== "" && !Uuid::isValid($clientId))){
+			$this->getLogger()->error("Sign in with a code is disabled: xbox-code.client-id must be empty or the application id of Microsoft Entra");
+			return;
+		}
+		$this->xboxCodeLogin = new XboxCodeLogin($this->getServer()->getAsyncPool(), $this->getLogger(), $clientId);
 	}
 
 	/**
@@ -177,6 +214,10 @@ class LittleBrother extends PluginBase{
 	public function getChunkTranslator() : ChunkTranslator{ return $this->chunkTranslator; }
 	public function getBedrockDataManager() : BedrockDataManager{ return $this->bedrockDataManager; }
 	public function getItemRuntimeIdMapper() : ItemRuntimeIdMapper{ return $this->itemRuntimeIdMapper; }
+	public function getItemTableManager() : ItemTableManager{ return $this->itemTableManager; }
+	public function getBiomeTranslator() : BiomeTranslator{ return $this->biomeTranslator; }
 	public function getPacketBatchTranslator() : PacketBatchTranslator{ return $this->packetBatchTranslator; }
 	public function getRuntimeBlockMapper() : RuntimeBlockMapper{ return $this->runtimeBlockMapper; }
+	public function getXboxCodeLogin() : ?XboxCodeLogin{ return $this->xboxCodeLogin; }
+	public function getSessionPreparer() : SessionPreparer{ return $this->sessionPreparer; }
 }

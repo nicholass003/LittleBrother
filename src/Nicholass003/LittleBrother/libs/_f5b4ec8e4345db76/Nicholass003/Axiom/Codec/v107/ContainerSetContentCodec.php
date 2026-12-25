@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\v107;
+
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\Codec;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecHelper;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\ItemStack;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Transition\ContainerSetContentPacket;
+use pmmp\encoding\Byte;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+use pmmp\encoding\VarInt;
+
+class ContainerSetContentCodec implements Codec{
+
+    public function decode(ByteBufferReader $in, CodecType $codec) : ContainerSetContentPacket{
+        $pk = new ContainerSetContentPacket();
+        $pk->windowId = Byte::readUnsigned($in);
+        $pk->slots = CodecHelper::readList($in, fn($in) => $codec->read(ItemStack::class, $in));
+        if($in->getUnreadLength() > 0){
+            $pk->hotbar = CodecHelper::readList($in, VarInt::readSignedInt(...));
+        }
+        return $pk;
+    }
+
+    public function encode(ByteBufferWriter $out, Packet $pk, CodecType $codec) : void{
+        assert($pk instanceof ContainerSetContentPacket);
+        Byte::writeUnsigned($out, $pk->windowId);
+        CodecHelper::writeList($out, $pk->slots, fn($out, $v) => $codec->write(ItemStack::class, $out, $v));
+        CodecHelper::writeList($out, $pk->hotbar, VarInt::writeSignedInt(...));
+    }
+}

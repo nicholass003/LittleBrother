@@ -25,33 +25,41 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother;
 
 use Nicholass003\LittleBrother\Auth\LoginProcessor;
-use Nicholass003\LittleBrother\Protocol\PacketSender;
+use Nicholass003\LittleBrother\Protocol\Network\MultiVersionRakLibInterface;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Utils\Debugger;
-use pmmp\encoding\ByteBufferWriter;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\event\server\DataPacketSendEvent;
+use pocketmine\event\server\LowMemoryEvent;
+use pocketmine\event\server\NetworkInterfaceRegisterEvent;
 use pocketmine\network\mcpe\cache\StaticPacketCache;
-use pocketmine\network\mcpe\NetworkSession;
+use pocketmine\network\mcpe\handler\LoginPacketHandler;
 use pocketmine\network\mcpe\protocol\LoginPacket;
 use pocketmine\network\mcpe\protocol\PlayerAuthInputPacket;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\network\mcpe\protocol\RequestNetworkSettingsPacket;
-use pocketmine\network\mcpe\protocol\ResourcePackChunkDataPacket;
 use pocketmine\network\mcpe\protocol\StartGamePacket;
+use pocketmine\network\mcpe\raklib\RakLibInterface;
 use function array_values;
 use function in_array;
 
 class EventListener implements Listener{
 
-	/** @var \ReflectionMethod|null Cached reflection for NetworkSession::flushGamePacketQueue */
-	private static ?\ReflectionMethod $flushMethod = null;
-
 	public function __construct(
 		private LittleBrother $plugin
 	){}
+
+	/** @priority HIGHEST */
+	public function onNetworkInterfaceRegister(NetworkInterfaceRegisterEvent $event) : void{
+		$interface = $event->getInterface();
+		if($interface::class !== RakLibInterface::class){
+			return;
+		}
+		$event->cancel();
+		$this->plugin->getServer()->getNetwork()->registerInterface(MultiVersionRakLibInterface::replace($interface, $this->plugin->getSessionPreparer()));
+	}
 
 	public function onDataPacketReceive(DataPacketReceiveEvent $event) : void{
 		$packet = $event->getPacket();
@@ -59,9 +67,12 @@ class EventListener implements Listener{
 		Debugger::debug("Receive " . $packet->getName(), $packet instanceof PlayerAuthInputPacket);
 		if($packet instanceof LoginPacket){
 			$event->cancel();
+			if(!$session->getHandler() instanceof LoginPacketHandler){
+				return; //only one login per session
+			}
 			try{
 				$result = LoginProcessor::process($session, $packet);
-				LoginProcessor::complete($session, $result);
+				LoginProcessor::verify($session, $result);
 			}catch(\Throwable $e){
 				$session->disconnect("Login failed: " . $e->getMessage());
 			}
@@ -74,7 +85,7 @@ class EventListener implements Listener{
 
 		if(!in_array($protocolVersion, ProtocolVersion::SUPPORTED_PROTOCOLS, true)) return;
 
-		$this->plugin->getProtocolStorage()->set($session, $protocolVersion);
+		$this->plugin->getSessionPreparer()->begin($session, $protocolVersion);
 
 		if($protocolVersion !== ProtocolInfo::CURRENT_PROTOCOL){
 			static $protocolVersionProp = null;
@@ -84,65 +95,16 @@ class EventListener implements Listener{
 				$protocolVersionProp->setAccessible(true);
 			}
 			$protocolVersionProp->setValue($packet, ProtocolInfo::CURRENT_PROTOCOL);
-			$ref = new \ReflectionClass($session);
-			$senderProp = $ref->getProperty('sender');
-			$senderProp->setAccessible(true);
-
-			$oldSender = $senderProp->getValue($session);
-
-			$newSender = new PacketSender(
-				$oldSender,
-				$session,
-				$this->plugin->getPacketBatchTranslator(),
-				$protocolVersion
-			);
-			$senderProp->setValue($session, $newSender);
 		}
 	}
 
-	/**
-	 * Packets are encoded and sent from here, so every plugin that modifies them has to run first.
-	 *
-	 * @priority HIGHEST
-	 */
+	/** @priority HIGHEST */
 	public function onDataPacketSend(DataPacketSendEvent $event) : void{
-		$packets = $event->getPackets();
-		$targets = $event->getTargets();
-		$storage = $this->plugin->getProtocolStorage();
-
-		foreach($packets as $packet){
-			if($packet instanceof ResourcePackChunkDataPacket){
-				return;
-			}
-		}
-
-		$hasOldClient = true;
-		foreach($targets as $target){
-			$protocol = $storage->get($target);
-			if($protocol !== null && $protocol !== ProtocolInfo::CURRENT_PROTOCOL){
-				$hasOldClient = true;
-				break;
-			}
-		}
-		if(!$hasOldClient) return;
-
-		$event->cancel();
-
-		$writer = new ByteBufferWriter();
-
-		foreach($packets as $packet){
+		foreach($event->getPackets() as $packet){
 			Debugger::debug("Sending " . $packet->getName(), $packet instanceof PlayerAuthInputPacket);
 
 			if($packet instanceof StartGamePacket){
 				$this->restoreServerBlockPalette($packet);
-			}
-
-			$writer->clear();
-			$buffer = NetworkSession::encodePacketTimed($writer, $packet);
-
-			foreach($targets as $target){
-				$target->addToSendBuffer($buffer);
-				$this->flushSession($target);
 			}
 		}
 	}
@@ -163,17 +125,12 @@ class EventListener implements Listener{
 		$packet->blockPalette = array_values($entries);
 	}
 
+	public function onLowMemory(LowMemoryEvent $event) : void{
+		$this->plugin->getPacketBatchTranslator()->clearCache();
+	}
+
 	public function onPlayerQuit(PlayerQuitEvent $event) : void{
 		$session = $event->getPlayer()->getNetworkSession();
 		$this->plugin->getProtocolStorage()->remove($session);
-	}
-
-	private function flushSession(NetworkSession $session) : void{
-		if(self::$flushMethod === null){
-			$ref = new \ReflectionClass(NetworkSession::class);
-			self::$flushMethod = $ref->getMethod('flushGamePacketQueue');
-			self::$flushMethod->setAccessible(true);
-		}
-		self::$flushMethod->invoke($session);
 	}
 }

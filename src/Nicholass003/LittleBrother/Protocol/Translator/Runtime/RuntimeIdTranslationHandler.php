@@ -24,14 +24,21 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\ItemStack;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
+use Nicholass003\LittleBrother\Convert\Item\ItemDamage;
+use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Protocol\Translator\RuntimePacketHandler;
 
 abstract class RuntimeIdTranslationHandler implements RuntimePacketHandler{
 
+	private const NO_BLOCK = 0;
+
 	public function __construct(
-		protected RuntimeBlockMapper $blockMapper
+		protected RuntimeBlockMapper $blockMapper,
+		protected ItemTableManager $itemTables
 	){}
 
 	/**
@@ -51,5 +58,45 @@ abstract class RuntimeIdTranslationHandler implements RuntimePacketHandler{
 	 */
 	protected function translateBlockId(int $blockRuntimeId, int $protocol, bool $inbound) : int{
 		return $inbound ? $this->blockMapper->clientToServer($protocol, $blockRuntimeId) : $this->blockMapper->serverToClient($protocol, $blockRuntimeId);
+	}
+
+	protected function translateBlockData(int $blockRuntimeId, int $protocol) : int{
+		if($protocol >= ProtocolVersion::BLOCK_RUNTIME_IDS){
+			return $this->blockMapper->serverToClient($protocol, $blockRuntimeId);
+		}
+		[$id, $meta] = $this->blockMapper->serverToLegacy($protocol, $blockRuntimeId);
+		return $id | ($meta << 8);
+	}
+
+	protected function translateItemStack(ItemStack $stack, int $protocol, bool $inbound) : ItemStack{
+		$table = $this->itemTables->get($protocol);
+		$serverId = $inbound && $table !== null ? $table->clientToServer($stack->id, $stack->meta)[0] : $stack->id;
+		//0 is a block of its own as well
+		$translateBlockId = fn(int $blockRuntimeId) : int => $blockRuntimeId === self::NO_BLOCK && !$this->itemTables->isBlockItem($serverId) ?
+			self::NO_BLOCK :
+			$this->translateBlockId($blockRuntimeId, $protocol, $inbound);
+		if($table !== null){
+			$translated = $table->translateStack($stack, $inbound, $translateBlockId, $this->itemTables->getPlaceholderBlockId($protocol));
+			if($protocol < ProtocolVersion::ITEM_DAMAGE_TAG && $this->itemTables->isDurable($serverId)){
+				$translated = $inbound ? ItemDamage::toTag($translated) : ($table->isKnown($serverId) ? ItemDamage::toMeta($translated) : $translated);
+			}
+			if(!$inbound || $protocol >= ProtocolVersion::ITEM_BLOCK_IDS){
+				return $translated;
+			}
+			return new ItemStack(
+				$translated->id,
+				$translated->meta,
+				$translated->count,
+				$this->itemTables->getServerBlockId($translated->id, $translated->meta) ?? self::NO_BLOCK,
+				$translated->rawExtraData
+			);
+		}
+		return new ItemStack(
+			$stack->id,
+			$stack->meta,
+			$stack->count,
+			$translateBlockId($stack->blockRuntimeId),
+			$stack->rawExtraData
+		);
 	}
 }

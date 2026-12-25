@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\v729\Serializer\Camera;
+
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecHelper;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\SerializerInterface;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\Support\StatelessForkable;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Camera\CameraPreset;
+use pmmp\encoding\Byte;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+use pmmp\encoding\LE;
+
+class CameraPresetSerializer implements SerializerInterface{
+	use StatelessForkable;
+
+	public function read(ByteBufferReader $in, CodecType $codec) : CameraPreset{
+		return new CameraPreset(
+			name: CodecHelper::readString($in),
+			parent: CodecHelper::readString($in),
+			xPosition: CodecHelper::readOptional($in, LE::readFloat(...)),
+			yPosition: CodecHelper::readOptional($in, LE::readFloat(...)),
+			zPosition: CodecHelper::readOptional($in, LE::readFloat(...)),
+			pitch: CodecHelper::readOptional($in, LE::readFloat(...)),
+			yaw: CodecHelper::readOptional($in, LE::readFloat(...)),
+			rotationSpeed: CodecHelper::readOptional($in, LE::readFloat(...)),
+			snapToTarget: CodecHelper::readOptional($in, CodecHelper::readBool(...)),
+			horizontalRotationLimit: null,
+			verticalRotationLimit: null,
+			continueTargeting: null,
+			blockListeningRadius: null,
+			viewOffset: CodecHelper::readOptional($in, CodecHelper::readVec2(...)),
+			entityOffset: CodecHelper::readOptional($in, CodecHelper::readVec3(...)),
+			radius: CodecHelper::readOptional($in, LE::readFloat(...)),
+			yawLimitMin: null,
+			yawLimitMax: null,
+			audioListenerType: CodecHelper::readOptional($in, Byte::readUnsigned(...)),
+			playerEffects: CodecHelper::readOptional($in, CodecHelper::readBool(...)),
+			aimAssist: null,
+			controlScheme: null
+		);
+	}
+
+	public function write(ByteBufferWriter $out, mixed $data, CodecType $codec) : void{
+		assert($data instanceof CameraPreset);
+
+		CodecHelper::writeString($out, $data->name);
+		CodecHelper::writeString($out, $data->parent);
+		CodecHelper::writeOptional($out, $data->xPosition, fn($o, $v) => LE::writeFloat($o, $v));
+		CodecHelper::writeOptional($out, $data->yPosition, fn($o, $v) => LE::writeFloat($o, $v));
+		CodecHelper::writeOptional($out, $data->zPosition, fn($o, $v) => LE::writeFloat($o, $v));
+		CodecHelper::writeOptional($out, $data->pitch, fn($o, $v) => LE::writeFloat($o, $v));
+		CodecHelper::writeOptional($out, $data->yaw, fn($o, $v) => LE::writeFloat($o, $v));
+		CodecHelper::writeOptional($out, $data->rotationSpeed, fn($o, $v) => LE::writeFloat($o, $v));
+		CodecHelper::writeOptional($out, $data->snapToTarget, fn($o, $v) => CodecHelper::writeBool($o, $v));
+		CodecHelper::writeOptional($out, $data->viewOffset, fn($o, $v) => CodecHelper::writeVec2($o, $v));
+		CodecHelper::writeOptional($out, $data->entityOffset, fn($o, $v) => CodecHelper::writeVec3($o, $v));
+		CodecHelper::writeOptional($out, $data->radius, fn($o, $v) => LE::writeFloat($o, $v));
+		CodecHelper::writeOptional($out, $data->audioListenerType, fn($o, $v) => Byte::writeUnsigned($o, $v));
+		CodecHelper::writeOptional($out, $data->playerEffects, fn($o, $v) => CodecHelper::writeBool($o, $v));
+	}
+}

@@ -24,17 +24,36 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Auth;
 
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use pocketmine\player\PlayerInfo;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use pocketmine\player\XboxLivePlayerInfo;
+use Ramsey\Uuid\UuidInterface;
 
 final class AuthResult{
 
 	public function __construct(
 		public readonly PlayerInfo $playerInfo,
 		public readonly array $clientData,
-		public readonly bool $authenticated,
-		public readonly bool $authRequired,
-		public readonly ?string $clientPublicKey,
-		public readonly ?MinecraftVersionNetwork $minecraftVersion
+		public readonly string $token,
+		public readonly string $clientDataJwt,
+		public readonly string $clientPublicKey,
+		public readonly ?string $keyId,
+		public readonly ?MinecraftVersionNetwork $minecraftVersion,
+		/** @var list<string>|null */
+		public readonly ?array $legacyChain = null
 	){}
+
+	public function withXboxAccount(string $gamertag, string $xuid, UuidInterface $uuid) : self{
+		$info = $this->playerInfo;
+		return new self(
+			new XboxLivePlayerInfo($xuid, $gamertag, $uuid, $info->getSkin(), $info->getLocale(), $info->getExtraData()),
+			$this->clientData,
+			$this->token,
+			$this->clientDataJwt,
+			$this->clientPublicKey,
+			$this->keyId,
+			$this->minecraftVersion,
+			$this->legacyChain
+		);
+	}
 }

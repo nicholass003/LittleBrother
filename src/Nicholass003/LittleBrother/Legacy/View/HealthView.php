@@ -24,10 +24,10 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Legacy\View;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Legacy\EntityEventPacket;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Legacy\RespawnPacket;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Legacy\SetHealthPacket;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Legacy\EntityEventPacket;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Legacy\RespawnPacket;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Legacy\SetHealthPacket;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Legacy\Session\Connection;
 use pocketmine\player\Player;
 use function ceil;

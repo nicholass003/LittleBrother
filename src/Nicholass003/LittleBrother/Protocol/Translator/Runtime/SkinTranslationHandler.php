@@ -24,20 +24,27 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\Skin\SkinData;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Skin\SkinData;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Protocol\Translator\RuntimePacketHandler;
 use function array_merge;
 use function get_object_vars;
+use function str_contains;
 
 abstract class SkinTranslationHandler implements RuntimePacketHandler{
 
 	/** First protocol on which a skin without geometry data is written as "{}", older ones expect an empty string. */
 	private const FIRST_PROTOCOL_WITH_EMPTY_OBJECT_GEOMETRY = 2168;
 
+	private const NEW_GEOMETRY_FORMAT = '"minecraft:geometry"';
+
 	/**
 	 * Older clients do not draw a player whose skin carries "{}" as geometry data.
 	 */
 	protected function translateSkin(SkinData $skin, int $protocol) : SkinData{
+		if($protocol < ProtocolVersion::NAMED_SKIN_GEOMETRY && str_contains($skin->geometryData, self::NEW_GEOMETRY_FORMAT)){
+			return new SkinData(...array_merge(get_object_vars($skin), ["geometryData" => ""]));
+		}
 		if($protocol >= self::FIRST_PROTOCOL_WITH_EMPTY_OBJECT_GEOMETRY || $skin->geometryData !== "{}"){
 			return $skin;
 		}

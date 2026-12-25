@@ -24,7 +24,9 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Encryption;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionContext;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\network\mcpe\encryption\EncryptionContext;
@@ -82,6 +84,10 @@ class InterceptEncryptionContext extends EncryptionContext{
 		$translated = $this->translator->translate($this->protocol, $payload, false, $this->mc);
 
 		Debugger::log("After translate: " . strlen($translated) . " bytes");
+
+		if($translated === ""){
+			return ""; //PacketSender skips it, so the encryption counter must not advance
+		}
 
 		$encrypted = parent::encrypt($translated);
 

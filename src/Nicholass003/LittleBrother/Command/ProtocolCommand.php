@@ -24,7 +24,8 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Command;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\CortexPE\Commando\BaseCommand;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\CortexPE\Commando\args\IntegerArgument;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\CortexPE\Commando\BaseCommand;
 use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use pocketmine\command\CommandSender;
@@ -32,58 +33,66 @@ use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\player\Player;
 use pocketmine\plugin\Plugin;
 use pocketmine\utils\TextFormat;
+use function array_chunk;
+use function array_diff;
+use function array_map;
+use function array_values;
+use function count;
+use function implode;
+use function max;
+use function min;
 
 class ProtocolCommand extends BaseCommand{
+
+	//old clients can not scroll their chat
+	private const LINES_PER_PAGE = 8;
+	private const VERSIONS_PER_LINE = 2;
 
 	/** @var LittleBrother */
 	protected Plugin $plugin;
 
 	protected function prepare() : void{
 		$this->setPermission('littlebrother.command');
+		$this->registerArgument(0, new IntegerArgument("page", true));
 	}
 
 	public function onRun(CommandSender $sender, string $aliasUsed, array $args) : void{
-		$sender->sendMessage(TextFormat::GRAY . "-----------------------------");
+		$protocols = array_values(array_diff(ProtocolVersion::SUPPORTED_PROTOCOLS, ProtocolVersion::LEGACY_PROTOCOLS)); //0.14 has its own port
+		$pages = array_chunk(array_chunk($protocols, self::VERSIONS_PER_LINE), self::LINES_PER_PAGE);
+		if(isset($args["page"])){
+			$this->sendPage($sender, $pages, max(1, min(count($pages), $args["page"])));
+			return;
+		}
 
 		if($sender instanceof Player){
-			$protocolVersion = $this->plugin->getProtocolStorage()->get($sender->getNetworkSession());
-			$clientMinecraftVersion = $this->plugin->getProtocolStorage()->getMinecraftVersion($sender->getNetworkSession());
-
-			if($protocolVersion === null){
+			$storage = $this->plugin->getProtocolStorage();
+			$protocol = $storage->get($sender->getNetworkSession());
+			if($protocol === null){
 				$sender->sendMessage(TextFormat::RED . "Protocol version could not be detected.");
 				return;
 			}
-
-			$mcVersion = ProtocolVersion::MINECRAFT_VERSIONS[$protocolVersion] ?? "Unknown";
-			$clientVersionString = $clientMinecraftVersion !== null ? $clientMinecraftVersion->__toString() : null;
-
-			$sender->sendMessage(
-				TextFormat::AQUA . "Your Client Information\n" .
-				TextFormat::GRAY . " - Protocol Version : " . TextFormat::GREEN . $protocolVersion . "\n" .
-				TextFormat::GRAY . " - Minecraft Version : " . TextFormat::YELLOW . ($clientVersionString ?? $mcVersion)
-			);
+			$version = $storage->getMinecraftVersion($sender->getNetworkSession());
+			$sender->sendMessage(TextFormat::AQUA . "Your client: " . self::describe($protocol, $version !== null ? "v$version" : self::getVersionName($protocol)));
 		}
 
-		$sender->sendMessage("");
-		$sender->sendMessage(
-			TextFormat::LIGHT_PURPLE . "Server Information\n" .
-			TextFormat::GRAY . " - Current Protocol : " . TextFormat::GREEN . ProtocolInfo::CURRENT_PROTOCOL
-		);
-
-		$sender->sendMessage("");
-		$sender->sendMessage(TextFormat::LIGHT_PURPLE . "Supported Protocols:");
-
-		foreach(ProtocolVersion::SUPPORTED_PROTOCOLS as $protocol){
-			$mcVersion = ProtocolVersion::MINECRAFT_VERSIONS[$protocol] ?? "Unknown";
-
-			$sender->sendMessage(
-				TextFormat::GRAY . " - " .
-				TextFormat::GREEN . "v{$protocol} " .
-				TextFormat::GRAY . "(" . TextFormat::YELLOW . $mcVersion . TextFormat::GRAY . ")"
-			);
-		}
-
-		$sender->sendMessage(TextFormat::GRAY . "-----------------------------");
+		$sender->sendMessage(TextFormat::LIGHT_PURPLE . "Server: " . self::describe(ProtocolInfo::CURRENT_PROTOCOL, self::getVersionName(ProtocolInfo::CURRENT_PROTOCOL)));
+		$sender->sendMessage(TextFormat::LIGHT_PURPLE . "Supported: " . TextFormat::YELLOW . self::getVersionName(min($protocols)) . TextFormat::GRAY . " to " . TextFormat::YELLOW . self::getVersionName(max($protocols)) . TextFormat::GRAY . " (" . count($protocols) . " versions)");
+		$sender->sendMessage(TextFormat::GRAY . "All versions: /$aliasUsed <1-" . count($pages) . ">");
 	}
 
+	/** @param list<list<list<int>>> $pages */
+	private function sendPage(CommandSender $sender, array $pages, int $page) : void{
+		$sender->sendMessage(TextFormat::LIGHT_PURPLE . "Supported versions, page $page of " . count($pages));
+		foreach($pages[$page - 1] as $protocols){
+			$sender->sendMessage(implode(TextFormat::GRAY . ", ", array_map(static fn(int $protocol) : string => self::describe($protocol, self::getVersionName($protocol)), $protocols)));
+		}
+	}
+
+	private static function getVersionName(int $protocol) : string{
+		return ProtocolVersion::MINECRAFT_VERSIONS[$protocol] ?? "Unknown";
+	}
+
+	private static function describe(int $protocol, string $version) : string{
+		return TextFormat::YELLOW . $version . TextFormat::GRAY . " (" . TextFormat::GREEN . $protocol . TextFormat::GRAY . ")";
+	}
 }

@@ -52,8 +52,7 @@ class PacketSender implements PacketSenderInterface{
 
 		if(!$this->hasCipher() && $this->isCompressionEnabled()){
 			// no cipher yet (NetherNet never gets one, RakNet only after the handshake), the payload is already built
-			EncryptionInjector::injectTranslatorOnly($this->session, $this->translator, $this->protocol, $mc);
-			$payload = $this->translator->translate($this->protocol, $payload, false, $mc);
+			$payload = EncryptionInjector::injectTranslatorOnly($this->session, $this->translator, $this->protocol, $mc)->encrypt($payload);
 		}elseif($this->hasCipher() && !EncryptionInjector::isHooked($this->session)){
 			// PocketMine replaced our context when it enabled encryption
 			Debugger::log("PacketSender::send - Injecting encryption interceptor");
@@ -61,6 +60,10 @@ class PacketSender implements PacketSenderInterface{
 		}
 
 		Debugger::log("PacketSender::send - Intercepted: " . (EncryptionInjector::isHooked($this->session) ? "YES" : "NO"));
+
+		if($payload === ""){
+			return; //no packet of the batch exists in the client's protocol
+		}
 
 		$this->inner->send($payload, $immediate, $receiptId);
 	}

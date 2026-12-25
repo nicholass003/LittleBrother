@@ -2,6 +2,14 @@
 enable-debug: false
 enable-log: false
 
+# Clients below 1.20.0 send no login that Xbox Live has verified. With xbox-auth=on they are refused,
+# unless this is enabled: they then get a code, enter it at microsoft.com/link and join again.
+xbox-code:
+  enabled: false
+  # Empty: signs in as the Minecraft app, Microsoft does not offer this for servers and may stop it.
+  # Otherwise the application id of your own app registration in Microsoft Entra.
+  client-id: ""
+
 # Experimental support for the Minecraft 0.14 client (protocol 45). These clients cannot be
 # authenticated, so keep this off on public servers. Allowed players can walk, chat, build, fight,
 # craft and use chests and furnaces.

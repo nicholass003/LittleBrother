@@ -34,37 +34,20 @@ final class ItemRuntimeIdMapper{
 	/** @var ItemRuntimeIdTranslator[] key = clientProtocol */
 	private array $translators = [];
 
-	public function __construct(BedrockDataManager $manager){
-		$serverDict = new ItemStateDictionary(
-			$manager->get(ProtocolInfo::CURRENT_PROTOCOL)->requiredItemList()
-		);
+	private ?ItemStateDictionary $serverDict = null;
 
-		foreach(ProtocolVersion::SUPPORTED_PROTOCOLS as $protocol){
-			if($protocol === ProtocolInfo::CURRENT_PROTOCOL || in_array($protocol, ProtocolVersion::LEGACY_PROTOCOLS, true)){
-				continue;
-			}
-			if(isset(ProtocolVersion::PARENT_PROTOCOLS[$protocol])){
-				$protocol = ProtocolVersion::PARENT_PROTOCOLS[$protocol];
-			}
-
-			$clientDict = new ItemStateDictionary(
-				$manager->get($protocol)->requiredItemList()
-			);
-
-			$this->translators[$protocol] = new ItemRuntimeIdTranslator(
-				$serverDict,
-				$clientDict
-			);
-		}
-	}
+	public function __construct(
+		private BedrockDataManager $manager
+	){}
 
 	public function get(int $protocol) : ?ItemRuntimeIdTranslator{
-		if($protocol === ProtocolInfo::CURRENT_PROTOCOL){
+		if($protocol === ProtocolInfo::CURRENT_PROTOCOL || !in_array($protocol, ProtocolVersion::SUPPORTED_PROTOCOLS, true) || in_array($protocol, ProtocolVersion::LEGACY_PROTOCOLS, true)){
 			return null;
 		}
-		if(isset(ProtocolVersion::PARENT_PROTOCOLS[$protocol])){
-			$protocol = ProtocolVersion::PARENT_PROTOCOLS[$protocol];
-		}
-		return $this->translators[$protocol] ?? null;
+		$protocol = ProtocolVersion::PARENT_PROTOCOLS[$protocol] ?? $protocol;
+		return $this->translators[$protocol] ??= new ItemRuntimeIdTranslator(
+			$this->serverDict ??= new ItemStateDictionary($this->manager->get(ProtocolInfo::CURRENT_PROTOCOL)->requiredItemList()),
+			new ItemStateDictionary($this->manager->get($protocol)->requiredItemList())
+		);
 	}
 }

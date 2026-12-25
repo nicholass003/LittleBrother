@@ -1,0 +1,1921 @@
+{
+    "minecraft:stone": {
+        "runtime_id": 1,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            3,
+            5,
+            2,
+            4,
+            6
+        ]
+    },
+    "minecraft:grass": {
+        "runtime_id": 2,
+        "component_based": false
+    },
+    "minecraft:dirt": {
+        "runtime_id": 3,
+        "component_based": false,
+        "metas": [
+            0,
+            1
+        ]
+    },
+    "minecraft:cobblestone": {
+        "runtime_id": 4,
+        "component_based": false
+    },
+    "minecraft:planks": {
+        "runtime_id": 5,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+        ]
+    },
+    "minecraft:sapling": {
+        "runtime_id": 6,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+        ]
+    },
+    "minecraft:bedrock": {
+        "runtime_id": 7,
+        "component_based": false
+    },
+    "minecraft:flowing_water": {
+        "runtime_id": 8,
+        "component_based": false
+    },
+    "minecraft:water": {
+        "runtime_id": 9,
+        "component_based": false
+    },
+    "minecraft:flowing_lava": {
+        "runtime_id": 10,
+        "component_based": false
+    },
+    "minecraft:lava": {
+        "runtime_id": 11,
+        "component_based": false
+    },
+    "minecraft:sand": {
+        "runtime_id": 12,
+        "component_based": false,
+        "metas": [
+            0,
+            1
+        ]
+    },
+    "minecraft:gravel": {
+        "runtime_id": 13,
+        "component_based": false
+    },
+    "minecraft:gold_ore": {
+        "runtime_id": 14,
+        "component_based": false
+    },
+    "minecraft:iron_ore": {
+        "runtime_id": 15,
+        "component_based": false
+    },
+    "minecraft:coal_ore": {
+        "runtime_id": 16,
+        "component_based": false
+    },
+    "minecraft:log": {
+        "runtime_id": 17,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3
+        ]
+    },
+    "minecraft:leaves": {
+        "runtime_id": 18,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3
+        ]
+    },
+    "minecraft:sponge": {
+        "runtime_id": 19,
+        "component_based": false,
+        "metas": [
+            0,
+            1
+        ]
+    },
+    "minecraft:glass": {
+        "runtime_id": 20,
+        "component_based": false
+    },
+    "minecraft:lapis_ore": {
+        "runtime_id": 21,
+        "component_based": false
+    },
+    "minecraft:lapis_block": {
+        "runtime_id": 22,
+        "component_based": false
+    },
+    "minecraft:dispenser": {
+        "runtime_id": 23,
+        "component_based": false
+    },
+    "minecraft:sandstone": {
+        "runtime_id": 24,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2
+        ]
+    },
+    "minecraft:noteblock": {
+        "runtime_id": 25,
+        "component_based": false
+    },
+    "minecraft:item.bed": {
+        "runtime_id": 26,
+        "component_based": false
+    },
+    "minecraft:golden_rail": {
+        "runtime_id": 27,
+        "component_based": false
+    },
+    "minecraft:detector_rail": {
+        "runtime_id": 28,
+        "component_based": false
+    },
+    "minecraft:sticky_piston": {
+        "runtime_id": 29,
+        "component_based": false
+    },
+    "minecraft:web": {
+        "runtime_id": 30,
+        "component_based": false
+    },
+    "minecraft:tallgrass": {
+        "runtime_id": 31,
+        "component_based": false,
+        "metas": [
+            2,
+            1
+        ]
+    },
+    "minecraft:deadbush": {
+        "runtime_id": 32,
+        "component_based": false
+    },
+    "minecraft:piston": {
+        "runtime_id": 33,
+        "component_based": false
+    },
+    "minecraft:pistonarmcollision": {
+        "runtime_id": 34,
+        "component_based": false
+    },
+    "minecraft:wool": {
+        "runtime_id": 35,
+        "component_based": false,
+        "metas": [
+            0,
+            8,
+            7,
+            15,
+            12,
+            14,
+            1,
+            4,
+            5,
+            13,
+            9,
+            3,
+            11,
+            10,
+            2,
+            6
+        ]
+    },
+    "minecraft:yellow_flower": {
+        "runtime_id": 37,
+        "component_based": false
+    },
+    "minecraft:red_flower": {
+        "runtime_id": 38,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+        ]
+    },
+    "minecraft:brown_mushroom": {
+        "runtime_id": 39,
+        "component_based": false
+    },
+    "minecraft:red_mushroom": {
+        "runtime_id": 40,
+        "component_based": false
+    },
+    "minecraft:gold_block": {
+        "runtime_id": 41,
+        "component_based": false
+    },
+    "minecraft:iron_block": {
+        "runtime_id": 42,
+        "component_based": false
+    },
+    "minecraft:real_double_stone_slab": {
+        "runtime_id": 43,
+        "component_based": false
+    },
+    "minecraft:double_stone_slab": {
+        "runtime_id": 44,
+        "component_based": false,
+        "metas": [
+            0,
+            3,
+            4,
+            5,
+            7,
+            1,
+            6
+        ]
+    },
+    "minecraft:brick_block": {
+        "runtime_id": 45,
+        "component_based": false
+    },
+    "minecraft:tnt": {
+        "runtime_id": 46,
+        "component_based": false
+    },
+    "minecraft:bookshelf": {
+        "runtime_id": 47,
+        "component_based": false
+    },
+    "minecraft:mossy_cobblestone": {
+        "runtime_id": 48,
+        "component_based": false
+    },
+    "minecraft:obsidian": {
+        "runtime_id": 49,
+        "component_based": false
+    },
+    "minecraft:torch": {
+        "runtime_id": 50,
+        "component_based": false
+    },
+    "minecraft:fire": {
+        "runtime_id": 51,
+        "component_based": false
+    },
+    "minecraft:mob_spawner": {
+        "runtime_id": 52,
+        "component_based": false
+    },
+    "minecraft:oak_stairs": {
+        "runtime_id": 53,
+        "component_based": false
+    },
+    "minecraft:chest": {
+        "runtime_id": 54,
+        "component_based": false
+    },
+    "minecraft:redstone_wire": {
+        "runtime_id": 55,
+        "component_based": false
+    },
+    "minecraft:diamond_ore": {
+        "runtime_id": 56,
+        "component_based": false
+    },
+    "minecraft:diamond_block": {
+        "runtime_id": 57,
+        "component_based": false
+    },
+    "minecraft:crafting_table": {
+        "runtime_id": 58,
+        "component_based": false
+    },
+    "minecraft:item.wheat": {
+        "runtime_id": 59,
+        "component_based": false
+    },
+    "minecraft:farmland": {
+        "runtime_id": 60,
+        "component_based": false
+    },
+    "minecraft:furnace": {
+        "runtime_id": 61,
+        "component_based": false
+    },
+    "minecraft:lit_furnace": {
+        "runtime_id": 62,
+        "component_based": false
+    },
+    "minecraft:standing_sign": {
+        "runtime_id": 63,
+        "component_based": false
+    },
+    "minecraft:item.wooden_door": {
+        "runtime_id": 64,
+        "component_based": false
+    },
+    "minecraft:ladder": {
+        "runtime_id": 65,
+        "component_based": false
+    },
+    "minecraft:rail": {
+        "runtime_id": 66,
+        "component_based": false
+    },
+    "minecraft:stone_stairs": {
+        "runtime_id": 67,
+        "component_based": false
+    },
+    "minecraft:wall_sign": {
+        "runtime_id": 68,
+        "component_based": false
+    },
+    "minecraft:lever": {
+        "runtime_id": 69,
+        "component_based": false
+    },
+    "minecraft:stone_pressure_plate": {
+        "runtime_id": 70,
+        "component_based": false
+    },
+    "minecraft:item.iron_door": {
+        "runtime_id": 71,
+        "component_based": false
+    },
+    "minecraft:wooden_pressure_plate": {
+        "runtime_id": 72,
+        "component_based": false
+    },
+    "minecraft:redstone_ore": {
+        "runtime_id": 73,
+        "component_based": false
+    },
+    "minecraft:lit_redstone_ore": {
+        "runtime_id": 74,
+        "component_based": false
+    },
+    "minecraft:unlit_redstone_torch": {
+        "runtime_id": 75,
+        "component_based": false
+    },
+    "minecraft:redstone_torch": {
+        "runtime_id": 76,
+        "component_based": false
+    },
+    "minecraft:stone_button": {
+        "runtime_id": 77,
+        "component_based": false
+    },
+    "minecraft:snow_layer": {
+        "runtime_id": 78,
+        "component_based": false
+    },
+    "minecraft:ice": {
+        "runtime_id": 79,
+        "component_based": false
+    },
+    "minecraft:snow": {
+        "runtime_id": 80,
+        "component_based": false
+    },
+    "minecraft:cactus": {
+        "runtime_id": 81,
+        "component_based": false
+    },
+    "minecraft:clay": {
+        "runtime_id": 82,
+        "component_based": false
+    },
+    "minecraft:item.reeds": {
+        "runtime_id": 83,
+        "component_based": false
+    },
+    "minecraft:fence": {
+        "runtime_id": 85,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+        ]
+    },
+    "minecraft:pumpkin": {
+        "runtime_id": 86,
+        "component_based": false
+    },
+    "minecraft:netherrack": {
+        "runtime_id": 87,
+        "component_based": false
+    },
+    "minecraft:soul_sand": {
+        "runtime_id": 88,
+        "component_based": false
+    },
+    "minecraft:glowstone": {
+        "runtime_id": 89,
+        "component_based": false
+    },
+    "minecraft:portal": {
+        "runtime_id": 90,
+        "component_based": false
+    },
+    "minecraft:lit_pumpkin": {
+        "runtime_id": 91,
+        "component_based": false
+    },
+    "minecraft:item.cake": {
+        "runtime_id": 92,
+        "component_based": false
+    },
+    "minecraft:unpowered_repeater": {
+        "runtime_id": 93,
+        "component_based": false
+    },
+    "minecraft:powered_repeater": {
+        "runtime_id": 94,
+        "component_based": false
+    },
+    "minecraft:invisiblebedrock": {
+        "runtime_id": 95,
+        "component_based": false
+    },
+    "minecraft:trapdoor": {
+        "runtime_id": 96,
+        "component_based": false
+    },
+    "minecraft:monster_egg": {
+        "runtime_id": 97,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+        ]
+    },
+    "minecraft:stonebrick": {
+        "runtime_id": 98,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3
+        ]
+    },
+    "minecraft:brown_mushroom_block": {
+        "runtime_id": 99,
+        "component_based": false,
+        "metas": [
+            14,
+            15,
+            0
+        ]
+    },
+    "minecraft:red_mushroom_block": {
+        "runtime_id": 100,
+        "component_based": false
+    },
+    "minecraft:iron_bars": {
+        "runtime_id": 101,
+        "component_based": false
+    },
+    "minecraft:glass_pane": {
+        "runtime_id": 102,
+        "component_based": false
+    },
+    "minecraft:melon_block": {
+        "runtime_id": 103,
+        "component_based": false
+    },
+    "minecraft:pumpkin_stem": {
+        "runtime_id": 104,
+        "component_based": false
+    },
+    "minecraft:melon_stem": {
+        "runtime_id": 105,
+        "component_based": false
+    },
+    "minecraft:vine": {
+        "runtime_id": 106,
+        "component_based": false
+    },
+    "minecraft:fence_gate": {
+        "runtime_id": 107,
+        "component_based": false
+    },
+    "minecraft:brick_stairs": {
+        "runtime_id": 108,
+        "component_based": false
+    },
+    "minecraft:stone_brick_stairs": {
+        "runtime_id": 109,
+        "component_based": false
+    },
+    "minecraft:mycelium": {
+        "runtime_id": 110,
+        "component_based": false
+    },
+    "minecraft:waterlily": {
+        "runtime_id": 111,
+        "component_based": false
+    },
+    "minecraft:nether_brick": {
+        "runtime_id": 112,
+        "component_based": false
+    },
+    "minecraft:nether_brick_fence": {
+        "runtime_id": 113,
+        "component_based": false
+    },
+    "minecraft:nether_brick_stairs": {
+        "runtime_id": 114,
+        "component_based": false
+    },
+    "minecraft:item.nether_wart": {
+        "runtime_id": 115,
+        "component_based": false
+    },
+    "minecraft:enchanting_table": {
+        "runtime_id": 116,
+        "component_based": false
+    },
+    "minecraft:brewingstandblock": {
+        "runtime_id": 117,
+        "component_based": false
+    },
+    "minecraft:item.cauldron": {
+        "runtime_id": 118,
+        "component_based": false
+    },
+    "minecraft:end_portal_frame": {
+        "runtime_id": 120,
+        "component_based": false
+    },
+    "minecraft:end_stone": {
+        "runtime_id": 121,
+        "component_based": false
+    },
+    "minecraft:redstone_lamp": {
+        "runtime_id": 123,
+        "component_based": false
+    },
+    "minecraft:lit_redstone_lamp": {
+        "runtime_id": 124,
+        "component_based": false
+    },
+    "minecraft:dropper": {
+        "runtime_id": 125,
+        "component_based": false
+    },
+    "minecraft:activator_rail": {
+        "runtime_id": 126,
+        "component_based": false
+    },
+    "minecraft:cocoa": {
+        "runtime_id": 127,
+        "component_based": false
+    },
+    "minecraft:sandstone_stairs": {
+        "runtime_id": 128,
+        "component_based": false
+    },
+    "minecraft:emerald_ore": {
+        "runtime_id": 129,
+        "component_based": false
+    },
+    "minecraft:tripwire_hook": {
+        "runtime_id": 131,
+        "component_based": false
+    },
+    "minecraft:tripwire": {
+        "runtime_id": 132,
+        "component_based": false
+    },
+    "minecraft:emerald_block": {
+        "runtime_id": 133,
+        "component_based": false
+    },
+    "minecraft:spruce_stairs": {
+        "runtime_id": 134,
+        "component_based": false
+    },
+    "minecraft:birch_stairs": {
+        "runtime_id": 135,
+        "component_based": false
+    },
+    "minecraft:jungle_stairs": {
+        "runtime_id": 136,
+        "component_based": false
+    },
+    "minecraft:command_block": {
+        "runtime_id": 137,
+        "component_based": false
+    },
+    "minecraft:beacon": {
+        "runtime_id": 138,
+        "component_based": false
+    },
+    "minecraft:cobblestone_wall": {
+        "runtime_id": 139,
+        "component_based": false,
+        "metas": [
+            0,
+            1
+        ]
+    },
+    "minecraft:item.flower_pot": {
+        "runtime_id": 140,
+        "component_based": false
+    },
+    "minecraft:carrots": {
+        "runtime_id": 141,
+        "component_based": false
+    },
+    "minecraft:potatoes": {
+        "runtime_id": 142,
+        "component_based": false
+    },
+    "minecraft:wooden_button": {
+        "runtime_id": 143,
+        "component_based": false
+    },
+    "minecraft:item.skull": {
+        "runtime_id": 144,
+        "component_based": false
+    },
+    "minecraft:anvil": {
+        "runtime_id": 145,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2
+        ]
+    },
+    "minecraft:trapped_chest": {
+        "runtime_id": 146,
+        "component_based": false
+    },
+    "minecraft:light_weighted_pressure_plate": {
+        "runtime_id": 147,
+        "component_based": false
+    },
+    "minecraft:heavy_weighted_pressure_plate": {
+        "runtime_id": 148,
+        "component_based": false
+    },
+    "minecraft:unpowered_comparator": {
+        "runtime_id": 149,
+        "component_based": false
+    },
+    "minecraft:powered_comparator": {
+        "runtime_id": 150,
+        "component_based": false
+    },
+    "minecraft:daylight_detector": {
+        "runtime_id": 151,
+        "component_based": false
+    },
+    "minecraft:redstone_block": {
+        "runtime_id": 152,
+        "component_based": false
+    },
+    "minecraft:quartz_ore": {
+        "runtime_id": 153,
+        "component_based": false
+    },
+    "minecraft:item.hopper": {
+        "runtime_id": 154,
+        "component_based": false
+    },
+    "minecraft:quartz_block": {
+        "runtime_id": 155,
+        "component_based": false,
+        "metas": [
+            0,
+            2,
+            1
+        ]
+    },
+    "minecraft:quartz_stairs": {
+        "runtime_id": 156,
+        "component_based": false
+    },
+    "minecraft:double_wooden_slab": {
+        "runtime_id": 157,
+        "component_based": false
+    },
+    "minecraft:wooden_slab": {
+        "runtime_id": 158,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+        ]
+    },
+    "minecraft:stained_hardened_clay": {
+        "runtime_id": 159,
+        "component_based": false,
+        "metas": [
+            0,
+            8,
+            7,
+            15,
+            12,
+            14,
+            1,
+            4,
+            5,
+            13,
+            9,
+            3,
+            11,
+            10,
+            2,
+            6
+        ]
+    },
+    "minecraft:leaves2": {
+        "runtime_id": 161,
+        "component_based": false,
+        "metas": [
+            0,
+            1
+        ]
+    },
+    "minecraft:log2": {
+        "runtime_id": 162,
+        "component_based": false,
+        "metas": [
+            0,
+            1
+        ]
+    },
+    "minecraft:acacia_stairs": {
+        "runtime_id": 163,
+        "component_based": false
+    },
+    "minecraft:dark_oak_stairs": {
+        "runtime_id": 164,
+        "component_based": false
+    },
+    "minecraft:slime": {
+        "runtime_id": 165,
+        "component_based": false
+    },
+    "minecraft:iron_trapdoor": {
+        "runtime_id": 167,
+        "component_based": false
+    },
+    "minecraft:prismarine": {
+        "runtime_id": 168,
+        "component_based": false,
+        "metas": [
+            2,
+            0,
+            1
+        ]
+    },
+    "minecraft:sealantern": {
+        "runtime_id": 169,
+        "component_based": false
+    },
+    "minecraft:hay_block": {
+        "runtime_id": 170,
+        "component_based": false
+    },
+    "minecraft:carpet": {
+        "runtime_id": 171,
+        "component_based": false,
+        "metas": [
+            0,
+            8,
+            7,
+            15,
+            12,
+            14,
+            1,
+            4,
+            5,
+            13,
+            9,
+            3,
+            11,
+            10,
+            2,
+            6
+        ]
+    },
+    "minecraft:hardened_clay": {
+        "runtime_id": 172,
+        "component_based": false
+    },
+    "minecraft:coal_block": {
+        "runtime_id": 173,
+        "component_based": false
+    },
+    "minecraft:packed_ice": {
+        "runtime_id": 174,
+        "component_based": false
+    },
+    "minecraft:double_plant": {
+        "runtime_id": 175,
+        "component_based": false,
+        "metas": [
+            3,
+            2,
+            0,
+            1,
+            4,
+            5
+        ]
+    },
+    "minecraft:daylight_detector_inverted": {
+        "runtime_id": 178,
+        "component_based": false
+    },
+    "minecraft:red_sandstone": {
+        "runtime_id": 179,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2
+        ]
+    },
+    "minecraft:red_sandstone_stairs": {
+        "runtime_id": 180,
+        "component_based": false
+    },
+    "minecraft:real_double_stone_slab2": {
+        "runtime_id": 181,
+        "component_based": false
+    },
+    "minecraft:double_stone_slab2": {
+        "runtime_id": 182,
+        "component_based": false,
+        "metas": [
+            0,
+            1
+        ]
+    },
+    "minecraft:spruce_fence_gate": {
+        "runtime_id": 183,
+        "component_based": false
+    },
+    "minecraft:birch_fence_gate": {
+        "runtime_id": 184,
+        "component_based": false
+    },
+    "minecraft:jungle_fence_gate": {
+        "runtime_id": 185,
+        "component_based": false
+    },
+    "minecraft:dark_oak_fence_gate": {
+        "runtime_id": 186,
+        "component_based": false
+    },
+    "minecraft:acacia_fence_gate": {
+        "runtime_id": 187,
+        "component_based": false
+    },
+    "minecraft:repeating_command_block": {
+        "runtime_id": 188,
+        "component_based": false
+    },
+    "minecraft:chain_command_block": {
+        "runtime_id": 189,
+        "component_based": false
+    },
+    "minecraft:item.spruce_door": {
+        "runtime_id": 193,
+        "component_based": false
+    },
+    "minecraft:item.birch_door": {
+        "runtime_id": 194,
+        "component_based": false
+    },
+    "minecraft:item.jungle_door": {
+        "runtime_id": 195,
+        "component_based": false
+    },
+    "minecraft:item.acacia_door": {
+        "runtime_id": 196,
+        "component_based": false
+    },
+    "minecraft:item.dark_oak_door": {
+        "runtime_id": 197,
+        "component_based": false
+    },
+    "minecraft:grass_path": {
+        "runtime_id": 198,
+        "component_based": false
+    },
+    "minecraft:item.frame": {
+        "runtime_id": 199,
+        "component_based": false
+    },
+    "minecraft:podzol": {
+        "runtime_id": 243,
+        "component_based": false
+    },
+    "minecraft:item.beetroot": {
+        "runtime_id": 244,
+        "component_based": false
+    },
+    "minecraft:stonecutter": {
+        "runtime_id": 245,
+        "component_based": false
+    },
+    "minecraft:glowingobsidian": {
+        "runtime_id": 246,
+        "component_based": false
+    },
+    "minecraft:netherreactor": {
+        "runtime_id": 247,
+        "component_based": false
+    },
+    "minecraft:info_update": {
+        "runtime_id": 248,
+        "component_based": false
+    },
+    "minecraft:info_update2": {
+        "runtime_id": 249,
+        "component_based": false
+    },
+    "minecraft:movingblock": {
+        "runtime_id": 250,
+        "component_based": false
+    },
+    "minecraft:observer": {
+        "runtime_id": 251,
+        "component_based": false
+    },
+    "minecraft:reserved6": {
+        "runtime_id": 255,
+        "component_based": false
+    },
+    "minecraft:iron_shovel": {
+        "runtime_id": 256,
+        "component_based": false
+    },
+    "minecraft:iron_pickaxe": {
+        "runtime_id": 257,
+        "component_based": false
+    },
+    "minecraft:iron_axe": {
+        "runtime_id": 258,
+        "component_based": false
+    },
+    "minecraft:flint_and_steel": {
+        "runtime_id": 259,
+        "component_based": false
+    },
+    "minecraft:apple": {
+        "runtime_id": 260,
+        "component_based": false
+    },
+    "minecraft:bow": {
+        "runtime_id": 261,
+        "component_based": false
+    },
+    "minecraft:arrow": {
+        "runtime_id": 262,
+        "component_based": false,
+        "metas": [
+            0,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+        ]
+    },
+    "minecraft:coal": {
+        "runtime_id": 263,
+        "component_based": false,
+        "metas": [
+            0,
+            1
+        ]
+    },
+    "minecraft:diamond": {
+        "runtime_id": 264,
+        "component_based": false
+    },
+    "minecraft:iron_ingot": {
+        "runtime_id": 265,
+        "component_based": false
+    },
+    "minecraft:gold_ingot": {
+        "runtime_id": 266,
+        "component_based": false
+    },
+    "minecraft:iron_sword": {
+        "runtime_id": 267,
+        "component_based": false
+    },
+    "minecraft:wooden_sword": {
+        "runtime_id": 268,
+        "component_based": false
+    },
+    "minecraft:wooden_shovel": {
+        "runtime_id": 269,
+        "component_based": false
+    },
+    "minecraft:wooden_pickaxe": {
+        "runtime_id": 270,
+        "component_based": false
+    },
+    "minecraft:wooden_axe": {
+        "runtime_id": 271,
+        "component_based": false
+    },
+    "minecraft:stone_sword": {
+        "runtime_id": 272,
+        "component_based": false
+    },
+    "minecraft:stone_shovel": {
+        "runtime_id": 273,
+        "component_based": false
+    },
+    "minecraft:stone_pickaxe": {
+        "runtime_id": 274,
+        "component_based": false
+    },
+    "minecraft:stone_axe": {
+        "runtime_id": 275,
+        "component_based": false
+    },
+    "minecraft:diamond_sword": {
+        "runtime_id": 276,
+        "component_based": false
+    },
+    "minecraft:diamond_shovel": {
+        "runtime_id": 277,
+        "component_based": false
+    },
+    "minecraft:diamond_pickaxe": {
+        "runtime_id": 278,
+        "component_based": false
+    },
+    "minecraft:diamond_axe": {
+        "runtime_id": 279,
+        "component_based": false
+    },
+    "minecraft:stick": {
+        "runtime_id": 280,
+        "component_based": false
+    },
+    "minecraft:bowl": {
+        "runtime_id": 281,
+        "component_based": false
+    },
+    "minecraft:mushroom_stew": {
+        "runtime_id": 282,
+        "component_based": false
+    },
+    "minecraft:golden_sword": {
+        "runtime_id": 283,
+        "component_based": false
+    },
+    "minecraft:golden_shovel": {
+        "runtime_id": 284,
+        "component_based": false
+    },
+    "minecraft:golden_pickaxe": {
+        "runtime_id": 285,
+        "component_based": false
+    },
+    "minecraft:golden_axe": {
+        "runtime_id": 286,
+        "component_based": false
+    },
+    "minecraft:string": {
+        "runtime_id": 287,
+        "component_based": false
+    },
+    "minecraft:feather": {
+        "runtime_id": 288,
+        "component_based": false
+    },
+    "minecraft:gunpowder": {
+        "runtime_id": 289,
+        "component_based": false
+    },
+    "minecraft:wooden_hoe": {
+        "runtime_id": 290,
+        "component_based": false
+    },
+    "minecraft:stone_hoe": {
+        "runtime_id": 291,
+        "component_based": false
+    },
+    "minecraft:iron_hoe": {
+        "runtime_id": 292,
+        "component_based": false
+    },
+    "minecraft:diamond_hoe": {
+        "runtime_id": 293,
+        "component_based": false
+    },
+    "minecraft:golden_hoe": {
+        "runtime_id": 294,
+        "component_based": false
+    },
+    "minecraft:wheat_seeds": {
+        "runtime_id": 295,
+        "component_based": false
+    },
+    "minecraft:wheat": {
+        "runtime_id": 296,
+        "component_based": false
+    },
+    "minecraft:bread": {
+        "runtime_id": 297,
+        "component_based": false
+    },
+    "minecraft:leather_helmet": {
+        "runtime_id": 298,
+        "component_based": false
+    },
+    "minecraft:leather_chestplate": {
+        "runtime_id": 299,
+        "component_based": false
+    },
+    "minecraft:leather_leggings": {
+        "runtime_id": 300,
+        "component_based": false
+    },
+    "minecraft:leather_boots": {
+        "runtime_id": 301,
+        "component_based": false
+    },
+    "minecraft:chainmail_helmet": {
+        "runtime_id": 302,
+        "component_based": false
+    },
+    "minecraft:chainmail_chestplate": {
+        "runtime_id": 303,
+        "component_based": false
+    },
+    "minecraft:chainmail_leggings": {
+        "runtime_id": 304,
+        "component_based": false
+    },
+    "minecraft:chainmail_boots": {
+        "runtime_id": 305,
+        "component_based": false
+    },
+    "minecraft:iron_helmet": {
+        "runtime_id": 306,
+        "component_based": false
+    },
+    "minecraft:iron_chestplate": {
+        "runtime_id": 307,
+        "component_based": false
+    },
+    "minecraft:iron_leggings": {
+        "runtime_id": 308,
+        "component_based": false
+    },
+    "minecraft:iron_boots": {
+        "runtime_id": 309,
+        "component_based": false
+    },
+    "minecraft:diamond_helmet": {
+        "runtime_id": 310,
+        "component_based": false
+    },
+    "minecraft:diamond_chestplate": {
+        "runtime_id": 311,
+        "component_based": false
+    },
+    "minecraft:diamond_leggings": {
+        "runtime_id": 312,
+        "component_based": false
+    },
+    "minecraft:diamond_boots": {
+        "runtime_id": 313,
+        "component_based": false
+    },
+    "minecraft:golden_helmet": {
+        "runtime_id": 314,
+        "component_based": false
+    },
+    "minecraft:golden_chestplate": {
+        "runtime_id": 315,
+        "component_based": false
+    },
+    "minecraft:golden_leggings": {
+        "runtime_id": 316,
+        "component_based": false
+    },
+    "minecraft:golden_boots": {
+        "runtime_id": 317,
+        "component_based": false
+    },
+    "minecraft:flint": {
+        "runtime_id": 318,
+        "component_based": false
+    },
+    "minecraft:porkchop": {
+        "runtime_id": 319,
+        "component_based": false
+    },
+    "minecraft:cooked_porkchop": {
+        "runtime_id": 320,
+        "component_based": false
+    },
+    "minecraft:painting": {
+        "runtime_id": 321,
+        "component_based": false
+    },
+    "minecraft:golden_apple": {
+        "runtime_id": 322,
+        "component_based": false
+    },
+    "minecraft:sign": {
+        "runtime_id": 323,
+        "component_based": false
+    },
+    "minecraft:wooden_door": {
+        "runtime_id": 324,
+        "component_based": false
+    },
+    "minecraft:bucket": {
+        "runtime_id": 325,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            8,
+            10
+        ]
+    },
+    "minecraft:minecart": {
+        "runtime_id": 328,
+        "component_based": false
+    },
+    "minecraft:saddle": {
+        "runtime_id": 329,
+        "component_based": false
+    },
+    "minecraft:iron_door": {
+        "runtime_id": 330,
+        "component_based": false
+    },
+    "minecraft:redstone": {
+        "runtime_id": 331,
+        "component_based": false
+    },
+    "minecraft:snowball": {
+        "runtime_id": 332,
+        "component_based": false
+    },
+    "minecraft:boat": {
+        "runtime_id": 333,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+        ]
+    },
+    "minecraft:leather": {
+        "runtime_id": 334,
+        "component_based": false
+    },
+    "minecraft:brick": {
+        "runtime_id": 336,
+        "component_based": false
+    },
+    "minecraft:clay_ball": {
+        "runtime_id": 337,
+        "component_based": false
+    },
+    "minecraft:reeds": {
+        "runtime_id": 338,
+        "component_based": false
+    },
+    "minecraft:paper": {
+        "runtime_id": 339,
+        "component_based": false
+    },
+    "minecraft:book": {
+        "runtime_id": 340,
+        "component_based": false
+    },
+    "minecraft:slime_ball": {
+        "runtime_id": 341,
+        "component_based": false
+    },
+    "minecraft:chest_minecart": {
+        "runtime_id": 342,
+        "component_based": false
+    },
+    "minecraft:egg": {
+        "runtime_id": 344,
+        "component_based": false
+    },
+    "minecraft:compass": {
+        "runtime_id": 345,
+        "component_based": false
+    },
+    "minecraft:fishing_rod": {
+        "runtime_id": 346,
+        "component_based": false
+    },
+    "minecraft:clock": {
+        "runtime_id": 347,
+        "component_based": false
+    },
+    "minecraft:glowstone_dust": {
+        "runtime_id": 348,
+        "component_based": false
+    },
+    "minecraft:fish": {
+        "runtime_id": 349,
+        "component_based": false
+    },
+    "minecraft:cooked_fish": {
+        "runtime_id": 350,
+        "component_based": false
+    },
+    "minecraft:dye": {
+        "runtime_id": 351,
+        "component_based": false,
+        "metas": [
+            7,
+            8,
+            0,
+            1,
+            14,
+            11,
+            10,
+            2,
+            6,
+            12,
+            4,
+            5,
+            13,
+            9,
+            15,
+            3
+        ]
+    },
+    "minecraft:bone": {
+        "runtime_id": 352,
+        "component_based": false
+    },
+    "minecraft:sugar": {
+        "runtime_id": 353,
+        "component_based": false
+    },
+    "minecraft:cake": {
+        "runtime_id": 354,
+        "component_based": false
+    },
+    "minecraft:bed": {
+        "runtime_id": 355,
+        "component_based": false,
+        "metas": [
+            0,
+            8,
+            7,
+            15,
+            12,
+            14,
+            1,
+            4,
+            5,
+            13,
+            9,
+            3,
+            11,
+            10,
+            2,
+            6
+        ]
+    },
+    "minecraft:repeater": {
+        "runtime_id": 356,
+        "component_based": false
+    },
+    "minecraft:cookie": {
+        "runtime_id": 357,
+        "component_based": false
+    },
+    "minecraft:map": {
+        "runtime_id": 358,
+        "component_based": false
+    },
+    "minecraft:shears": {
+        "runtime_id": 359,
+        "component_based": false
+    },
+    "minecraft:melon": {
+        "runtime_id": 360,
+        "component_based": false
+    },
+    "minecraft:pumpkin_seeds": {
+        "runtime_id": 361,
+        "component_based": false
+    },
+    "minecraft:melon_seeds": {
+        "runtime_id": 362,
+        "component_based": false
+    },
+    "minecraft:beef": {
+        "runtime_id": 363,
+        "component_based": false
+    },
+    "minecraft:cooked_beef": {
+        "runtime_id": 364,
+        "component_based": false
+    },
+    "minecraft:chicken": {
+        "runtime_id": 365,
+        "component_based": false
+    },
+    "minecraft:cooked_chicken": {
+        "runtime_id": 366,
+        "component_based": false
+    },
+    "minecraft:rotten_flesh": {
+        "runtime_id": 367,
+        "component_based": false
+    },
+    "minecraft:blaze_rod": {
+        "runtime_id": 369,
+        "component_based": false
+    },
+    "minecraft:ghast_tear": {
+        "runtime_id": 370,
+        "component_based": false
+    },
+    "minecraft:gold_nugget": {
+        "runtime_id": 371,
+        "component_based": false
+    },
+    "minecraft:nether_wart": {
+        "runtime_id": 372,
+        "component_based": false
+    },
+    "minecraft:potion": {
+        "runtime_id": 373,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36
+        ]
+    },
+    "minecraft:glass_bottle": {
+        "runtime_id": 374,
+        "component_based": false
+    },
+    "minecraft:spider_eye": {
+        "runtime_id": 375,
+        "component_based": false
+    },
+    "minecraft:fermented_spider_eye": {
+        "runtime_id": 376,
+        "component_based": false
+    },
+    "minecraft:blaze_powder": {
+        "runtime_id": 377,
+        "component_based": false
+    },
+    "minecraft:magma_cream": {
+        "runtime_id": 378,
+        "component_based": false
+    },
+    "minecraft:brewing_stand": {
+        "runtime_id": 379,
+        "component_based": false
+    },
+    "minecraft:cauldron": {
+        "runtime_id": 380,
+        "component_based": false
+    },
+    "minecraft:speckled_melon": {
+        "runtime_id": 382,
+        "component_based": false
+    },
+    "minecraft:spawn_egg": {
+        "runtime_id": 383,
+        "component_based": false,
+        "metas": [
+            10,
+            11,
+            12,
+            13,
+            14,
+            28,
+            22,
+            16,
+            19,
+            30,
+            18,
+            29,
+            23,
+            24,
+            25,
+            26,
+            27,
+            33,
+            38,
+            39,
+            34,
+            48,
+            46,
+            37,
+            35,
+            32,
+            36,
+            47,
+            17,
+            40,
+            45,
+            49,
+            50,
+            55,
+            42,
+            41,
+            43,
+            54,
+            57,
+            104,
+            105,
+            15,
+            44
+        ]
+    },
+    "minecraft:experience_bottle": {
+        "runtime_id": 384,
+        "component_based": false
+    },
+    "minecraft:fireball": {
+        "runtime_id": 385,
+        "component_based": false
+    },
+    "minecraft:emerald": {
+        "runtime_id": 388,
+        "component_based": false
+    },
+    "minecraft:frame": {
+        "runtime_id": 389,
+        "component_based": false
+    },
+    "minecraft:flower_pot": {
+        "runtime_id": 390,
+        "component_based": false
+    },
+    "minecraft:carrot": {
+        "runtime_id": 391,
+        "component_based": false
+    },
+    "minecraft:potato": {
+        "runtime_id": 392,
+        "component_based": false
+    },
+    "minecraft:baked_potato": {
+        "runtime_id": 393,
+        "component_based": false
+    },
+    "minecraft:poisonous_potato": {
+        "runtime_id": 394,
+        "component_based": false
+    },
+    "minecraft:emptymap": {
+        "runtime_id": 395,
+        "component_based": false,
+        "metas": [
+            0,
+            2
+        ]
+    },
+    "minecraft:golden_carrot": {
+        "runtime_id": 396,
+        "component_based": false
+    },
+    "minecraft:skull": {
+        "runtime_id": 397,
+        "component_based": false,
+        "metas": [
+            3,
+            2,
+            4,
+            5,
+            0,
+            1
+        ]
+    },
+    "minecraft:carrotonastick": {
+        "runtime_id": 398,
+        "component_based": false
+    },
+    "minecraft:netherstar": {
+        "runtime_id": 399,
+        "component_based": false
+    },
+    "minecraft:pumpkin_pie": {
+        "runtime_id": 400,
+        "component_based": false
+    },
+    "minecraft:enchanted_book": {
+        "runtime_id": 403,
+        "component_based": false
+    },
+    "minecraft:comparator": {
+        "runtime_id": 404,
+        "component_based": false
+    },
+    "minecraft:netherbrick": {
+        "runtime_id": 405,
+        "component_based": false
+    },
+    "minecraft:quartz": {
+        "runtime_id": 406,
+        "component_based": false
+    },
+    "minecraft:tnt_minecart": {
+        "runtime_id": 407,
+        "component_based": false
+    },
+    "minecraft:hopper_minecart": {
+        "runtime_id": 408,
+        "component_based": false
+    },
+    "minecraft:prismarine_shard": {
+        "runtime_id": 409,
+        "component_based": false
+    },
+    "minecraft:hopper": {
+        "runtime_id": 410,
+        "component_based": false
+    },
+    "minecraft:rabbit": {
+        "runtime_id": 411,
+        "component_based": false
+    },
+    "minecraft:cooked_rabbit": {
+        "runtime_id": 412,
+        "component_based": false
+    },
+    "minecraft:rabbit_stew": {
+        "runtime_id": 413,
+        "component_based": false
+    },
+    "minecraft:rabbit_foot": {
+        "runtime_id": 414,
+        "component_based": false
+    },
+    "minecraft:rabbit_hide": {
+        "runtime_id": 415,
+        "component_based": false
+    },
+    "minecraft:horsearmorleather": {
+        "runtime_id": 416,
+        "component_based": false
+    },
+    "minecraft:horsearmoriron": {
+        "runtime_id": 417,
+        "component_based": false
+    },
+    "minecraft:horsearmorgold": {
+        "runtime_id": 418,
+        "component_based": false
+    },
+    "minecraft:horsearmordiamond": {
+        "runtime_id": 419,
+        "component_based": false
+    },
+    "minecraft:lead": {
+        "runtime_id": 420,
+        "component_based": false
+    },
+    "minecraft:name_tag": {
+        "runtime_id": 421,
+        "component_based": false
+    },
+    "minecraft:prismarine_crystals": {
+        "runtime_id": 422,
+        "component_based": false
+    },
+    "minecraft:muttonraw": {
+        "runtime_id": 423,
+        "component_based": false
+    },
+    "minecraft:muttoncooked": {
+        "runtime_id": 424,
+        "component_based": false
+    },
+    "minecraft:spruce_door": {
+        "runtime_id": 427,
+        "component_based": false
+    },
+    "minecraft:birch_door": {
+        "runtime_id": 428,
+        "component_based": false
+    },
+    "minecraft:jungle_door": {
+        "runtime_id": 429,
+        "component_based": false
+    },
+    "minecraft:acacia_door": {
+        "runtime_id": 430,
+        "component_based": false
+    },
+    "minecraft:dark_oak_door": {
+        "runtime_id": 431,
+        "component_based": false
+    },
+    "minecraft:splash_potion": {
+        "runtime_id": 438,
+        "component_based": false,
+        "metas": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36
+        ]
+    },
+    "minecraft:command_block_minecart": {
+        "runtime_id": 443,
+        "component_based": false
+    },
+    "minecraft:beetroot": {
+        "runtime_id": 457,
+        "component_based": false
+    },
+    "minecraft:beetroot_seeds": {
+        "runtime_id": 458,
+        "component_based": false
+    },
+    "minecraft:beetroot_soup": {
+        "runtime_id": 459,
+        "component_based": false
+    },
+    "minecraft:salmon": {
+        "runtime_id": 460,
+        "component_based": false
+    },
+    "minecraft:clownfish": {
+        "runtime_id": 461,
+        "component_based": false
+    },
+    "minecraft:pufferfish": {
+        "runtime_id": 462,
+        "component_based": false
+    },
+    "minecraft:cooked_salmon": {
+        "runtime_id": 463,
+        "component_based": false
+    },
+    "minecraft:appleenchanted": {
+        "runtime_id": 466,
+        "component_based": false
+    }
+}

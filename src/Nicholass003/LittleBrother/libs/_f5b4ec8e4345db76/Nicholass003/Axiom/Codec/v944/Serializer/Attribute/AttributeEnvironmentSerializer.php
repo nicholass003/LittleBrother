@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\v944\Serializer\Attribute;
+
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecHelper;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\SerializerInterface;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\Support\StatelessForkable;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\AttributeEnvironment;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\AttributeValue;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+use pmmp\encoding\LE;
+
+class AttributeEnvironmentSerializer implements SerializerInterface{
+	use StatelessForkable;
+
+	public function read(ByteBufferReader $in, CodecType $codec) : AttributeEnvironment{
+		$name = CodecHelper::readString($in);
+
+		$fromAttribute = CodecHelper::readOptional($in, fn(ByteBufferReader $in) => $codec->read(AttributeValue::class, $in));
+		$attribute = $codec->read(AttributeValue::class, $in);
+		$toAttribute = CodecHelper::readOptional($in, fn(ByteBufferReader $in) => $codec->read(AttributeValue::class, $in));
+
+		$currentTransitionTicks = LE::readUnsignedInt($in);
+		$totalTransitionTicks = LE::readUnsignedInt($in);
+		$easeType = CodecHelper::readString($in);
+
+		return new AttributeEnvironment(
+			name: $name,
+			fromAttribute: $fromAttribute,
+			attribute: $attribute,
+			toAttribute: $toAttribute,
+			currentTransitionTicks: $currentTransitionTicks,
+			totalTransitionTicks: $totalTransitionTicks,
+			easeType: $easeType
+		);
+	}
+
+	public function write(ByteBufferWriter $out, mixed $data, CodecType $codec) : void{
+		assert($data instanceof AttributeEnvironment);
+
+		CodecHelper::writeString($out, $data->name);
+
+		CodecHelper::writeOptional($out, $data->fromAttribute, fn(ByteBufferWriter $out, AttributeValue $value) => $codec->write(AttributeValue::class, $out, $value));
+		$codec->write(AttributeValue::class, $out, $data->attribute);
+		CodecHelper::writeOptional($out, $data->toAttribute, fn(ByteBufferWriter $out, AttributeValue $value) => $codec->write(AttributeValue::class, $out, $value));
+
+		LE::writeUnsignedInt($out, $data->currentTransitionTicks);
+		LE::writeUnsignedInt($out, $data->totalTransitionTicks);
+		CodecHelper::writeString($out, $data->easeType);
+	}
+}

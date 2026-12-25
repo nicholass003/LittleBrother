@@ -24,13 +24,17 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\Inventory\NetworkInventoryAction;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\Inventory\ReleaseItemTransactionData;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\Inventory\TransactionData;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\Inventory\UseItemOnEntityTransactionData;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Data\Type\Inventory\UseItemTransactionData;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\InventoryTransactionPacket;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Inventory\NetworkInventoryAction;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Inventory\NormalTransactionData;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Inventory\ReleaseItemTransactionData;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Inventory\TransactionData;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Inventory\UseItemOnEntityTransactionData;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Inventory\UseItemTransactionData;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Enum\InventoryActionSourceType;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Enum\PredictedResult;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\InventoryTransactionPacket;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use function assert;
 
 class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslationHandler{
@@ -48,6 +52,7 @@ class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslation
 
 	private function translateTransactionData(TransactionData $trData, int $protocol, bool $inbound) : TransactionData{
 		return match(true){
+			$trData instanceof NormalTransactionData => new NormalTransactionData($this->translateActions($trData->actions, $protocol, $inbound)),
 			$trData instanceof ReleaseItemTransactionData => $this->translateReleaseItem($trData, $protocol, $inbound),
 			$trData instanceof UseItemOnEntityTransactionData => $this->translateUseItemOnEntity($trData, $protocol, $inbound),
 			$trData instanceof UseItemTransactionData => $this->translateUseItem($trData, $protocol, $inbound),
@@ -99,7 +104,7 @@ class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslation
 			playerPosition: $data->playerPosition,
 			clickPosition: $data->clickPosition,
 			blockRuntimeId: $this->translateBlockId($data->blockRuntimeId, $protocol, $inbound),
-			clientInteractPrediction: $data->clientInteractPrediction,
+			clientInteractPrediction: $inbound && $protocol < ProtocolVersion::INTERACT_PREDICTION ? PredictedResult::SUCCESS : $data->clientInteractPrediction,
 			clientCooldownState: $data->clientCooldownState
 		);
 	}
@@ -115,7 +120,7 @@ class InventoryTransactionTranslationHandler extends ItemStackWrapperTranslation
 			$newNewItem = $action->newItem !== null ? $this->translateWrapper($action->newItem, $protocol, $inbound) : null;
 
 			$newActions[] = new NetworkInventoryAction(
-				sourceType: $action->sourceType,
+				sourceType: $inbound && $action->sourceType === InventoryActionSourceType::CRAFTING_GRID ? InventoryActionSourceType::TODO : $action->sourceType,
 				windowId: $action->windowId,
 				sourceFlags: $action->sourceFlags,
 				inventorySlot: $action->inventorySlot,

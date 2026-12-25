@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\v113;
+
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\Codec;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecHelper;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Data\Type\Recipe\RecipeWithTypeId;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Transition\CraftingDataPacket;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+
+class CraftingDataCodec implements Codec{
+
+    public function decode(ByteBufferReader $in, CodecType $codec) : CraftingDataPacket{
+        $pk = new CraftingDataPacket();
+        $pk->recipes = CodecHelper::readList($in, fn($in) => $codec->read(RecipeWithTypeId::class, $in));
+        $pk->cleanRecipes = CodecHelper::readBool($in);
+        return $pk;
+    }
+
+    public function encode(ByteBufferWriter $out, Packet $pk, CodecType $codec) : void{
+        assert($pk instanceof CraftingDataPacket);
+        CodecHelper::writeList($out, $pk->recipes, fn($out, $v) => $codec->write(RecipeWithTypeId::class, $out, $v));
+        CodecHelper::writeBool($out, $pk->cleanRecipes);
+    }
+}

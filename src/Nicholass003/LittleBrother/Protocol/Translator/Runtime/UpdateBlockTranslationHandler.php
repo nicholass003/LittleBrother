@@ -24,8 +24,9 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Packet;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\UpdateBlockPacket;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\UpdateBlockPacket;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use function assert;
 
 class UpdateBlockTranslationHandler extends RuntimeIdTranslationHandler{
@@ -33,6 +34,10 @@ class UpdateBlockTranslationHandler extends RuntimeIdTranslationHandler{
 	public function translate(int $protocol, Packet $packet, bool $inbound) : void{
 		assert($packet instanceof UpdateBlockPacket);
 
+		if($protocol < ProtocolVersion::BLOCK_RUNTIME_IDS){
+			[$packet->legacyBlockId, $packet->legacyBlockData] = $this->blockMapper->serverToLegacy($protocol, $packet->blockRuntimeId);
+			return;
+		}
 		$packet->blockRuntimeId = $this->translateBlockId($packet->blockRuntimeId, $protocol, false);
 	}
 }

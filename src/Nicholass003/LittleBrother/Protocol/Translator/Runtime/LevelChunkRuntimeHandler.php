@@ -24,16 +24,19 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\LevelChunkPacket;
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\LevelChunkPacket;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Convert\Block\ChunkTranslator;
+use Nicholass003\LittleBrother\Convert\Block\FlatChunkConverter;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Protocol\Translator\RuntimePacketHandler;
 use function assert;
 
 final class LevelChunkRuntimeHandler implements RuntimePacketHandler{
 
 	public function __construct(
-		private ChunkTranslator $chunkTranslator
+		private ChunkTranslator $chunkTranslator,
+		private FlatChunkConverter $flatChunkConverter
 	){}
 
 	public function translate(int $targetProtocol, Packet $packet, bool $inbound) : void{
@@ -41,8 +44,11 @@ final class LevelChunkRuntimeHandler implements RuntimePacketHandler{
 		if($inbound){
 			//NOOP
 		}else{
+			if($targetProtocol < ProtocolVersion::NEGATIVE_CHUNK_HEIGHT){
+				[$packet->payload, $packet->subChunkCount] = $this->flatChunkConverter->convert($targetProtocol, $packet->payload, $packet->subChunkCount, $packet->dimensionId);
+			}
 			$packet->payload = $this->chunkTranslator->translateChunkOutbound(
-				$targetProtocol, $packet->payload, $packet->subChunkCount
+				$targetProtocol, $packet->payload, $packet->subChunkCount, $packet->dimensionId
 			);
 		}
 	}

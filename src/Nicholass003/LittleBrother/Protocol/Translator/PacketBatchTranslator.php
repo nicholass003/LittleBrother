@@ -24,46 +24,89 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol\Translator;
 
-use Nicholass003\LittleBrother\libs\_620a22daa35f84ce\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Protocol\Encryption\TranslatingContext;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionContext;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
 use pocketmine\network\mcpe\compression\Compressor;
 use pocketmine\network\mcpe\compression\ZlibCompressor;
+use pocketmine\network\mcpe\encryption\EncryptionContext;
 use pocketmine\network\mcpe\protocol\DataPacket;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\network\mcpe\protocol\serializer\PacketBatch;
 use pocketmine\network\mcpe\protocol\types\CompressionAlgorithm;
 use function chr;
+use function hash;
 use function ord;
 use function strlen;
 use function substr;
 
 class PacketBatchTranslator{
+	//PocketMine disconnects a client that sends this many at once
+	public const MAX_INBOUND_PACKETS = 300;
+
+	private const CHUNK_CACHE_BYTES = 16 * 1024 * 1024;
+	private const BROADCAST_CACHE_BYTES = 1024 * 1024;
+
 	private Compressor $compressor;
+
+	private BatchCache $chunks;
+
+	private BatchCache $broadcasts;
 
 	private bool $bypassTranslation = false;
 
 	public function __construct(
 		private PacketTranslator $translator,
+		private TransitionTranslator $transitionTranslator
 	){
 		$this->compressor = ZlibCompressor::getInstance();
+		$this->chunks = new BatchCache(self::CHUNK_CACHE_BYTES);
+		$this->broadcasts = new BatchCache(self::BROADCAST_CACHE_BYTES);
 	}
 
+	public function createContext(int $protocol, ?MinecraftVersionNetwork $mc) : EncryptionContext{
+		return $protocol < ProtocolVersion::CURRENT_PACKETS ?
+			new TransitionContext($this->transitionTranslator, $protocol) :
+			new TranslatingContext($this, $protocol, $mc);
+	}
+
+	public function clearCache() : void{
+		$this->chunks->clear();
+		$this->broadcasts->clear();
+	}
+
+	/**
+	 * Returns an empty string when no packet of an outbound batch is left, nothing may be sent then.
+	 */
 	public function translate(int $protocol, string $payload, bool $inbound = false, ?MinecraftVersionNetwork $mc = null) : string{
 		if(strlen($payload) <= 1 || $this->bypassTranslation){
 			return $payload;
 		}
 
-		$compressionId = ord($payload[0]);
+		$key = null;
+		if(!$inbound && ord($payload[0]) === CompressionAlgorithm::ZLIB->value){
+			$key = $protocol . "|" . ($mc?->__toString() ?? "*") . "|" . hash("xxh128", $payload, true);
+			$cached = $this->chunks->get($key) ?? $this->broadcasts->get($key);
+			if($cached !== null){
+				return $cached;
+			}
+		}
+
+		$hasCompressionId = !$inbound || $protocol >= ProtocolVersion::COMPRESSION_ID;
+		$compressionId = $hasCompressionId ? ord($payload[0]) : CompressionAlgorithm::ZLIB->value;
 		Debugger::log("PacketBatchTranslator - Compression ID: $compressionId");
 
-		$compressed = substr($payload, 1);
+		$compressed = $hasCompressionId ? substr($payload, 1) : $payload;
 
 		try{
 			if($compressionId === CompressionAlgorithm::ZLIB->value){
-				$decompressed = $this->compressor->decompress($compressed);
+				$decompressed = $this->compressor->decompress($inbound && $protocol < ProtocolVersion::RAW_DEFLATE ? ZlibHeader::remove($compressed) : $compressed);
 			}else{
 				$decompressed = $compressed;
 			}
@@ -73,19 +116,34 @@ class PacketBatchTranslator{
 		}
 
 		$translated = $this->translateBatch($protocol, $decompressed, $inbound, $mc);
+		if($translated === "" && !$inbound){
+			return "";
+		}
 
 		try{
-			if($compressionId === CompressionAlgorithm::ZLIB->value){
-				$recompressed = $this->compressor->compress($translated);
+			if(!$inbound && $protocol < ProtocolVersion::COMPRESSION_ID){
+				$deflated = $this->compressor->compress($translated); //these clients expect every batch to be compressed
+				$result = $protocol < ProtocolVersion::RAW_DEFLATE ? ZlibHeader::add($deflated, $translated) : $deflated;
+			}elseif($compressionId === CompressionAlgorithm::ZLIB->value){
+				$result = chr($compressionId) . $this->compressor->compress($translated);
 			}else{
-				$recompressed = $translated;
+				$result = chr($compressionId) . $translated;
 			}
 		}catch(\Throwable $e){
 			Debugger::log("Failed to recompress: " . $e->getMessage());
 			return $payload;
 		}
 
-		return chr($compressionId) . $recompressed;
+		if($key !== null){
+			($this->isChunk($decompressed) ? $this->chunks : $this->broadcasts)->set($key, $result);
+		}
+		return $result;
+	}
+
+	private function isChunk(string $batch) : bool{
+		$reader = new ByteBufferReader($batch);
+		VarInt::readUnsignedInt($reader);
+		return (VarInt::readUnsignedInt($reader) & DataPacket::PID_MASK) === ProtocolInfo::LEVEL_CHUNK_PACKET;
 	}
 
 	/**
@@ -107,8 +165,12 @@ class PacketBatchTranslator{
 
 		try{
 			$packets = [];
+			$count = 0;
 
 			foreach(PacketBatch::decodeRaw($reader) as $buffer){
+				if($inbound && ++$count > self::MAX_INBOUND_PACKETS){
+					break;
+				}
 				$packetReader = new ByteBufferReader($buffer);
 
 				$header = VarInt::readUnsignedInt($packetReader);
@@ -129,17 +191,17 @@ class PacketBatchTranslator{
 					$mc
 				);
 
-				if($translated !== null){
-					$buffer = $translated;
-					Debugger::log("Packet size after: " . strlen($buffer), $packetId === ProtocolInfo::PLAYER_AUTH_INPUT_PACKET || $packetId === ProtocolInfo::LEVEL_CHUNK_PACKET);
+				if($translated === null){
+					continue; //the other side would misread the bytes of a packet that was not translated
 				}
 
-				$packets[] = $buffer; //TODO: Handle null packets (e.g., if a packet is dropped or not translated)
+				Debugger::log("Packet size after: " . strlen($translated), $packetId === ProtocolInfo::PLAYER_AUTH_INPUT_PACKET || $packetId === ProtocolInfo::LEVEL_CHUNK_PACKET);
+				$packets[] = $translated;
 			}
 
 		}catch(\Throwable $e){
 			Debugger::log("Failed to decode: " . $e->getMessage());
-			return $data;
+			return $inbound ? $data : "";
 		}
 
 		$writer = new ByteBufferWriter();

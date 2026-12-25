@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\v84;
+
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\Codec;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Codec\LegacyBinaryStreamHelper as Binary;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_f5b4ec8e4345db76\Nicholass003\Axiom\Packet\Transition\EntityEventPacket;
+use pmmp\encoding\Byte;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+
+class EntityEventCodec implements Codec{
+
+    public function decode(ByteBufferReader $in, CodecType $codec) : EntityEventPacket{
+        $pk = new EntityEventPacket();
+        $pk->actorRuntimeId = Binary::readLong($in);
+        $pk->eventId = Byte::readUnsigned($in);
+        return $pk;
+    }
+
+    public function encode(ByteBufferWriter $out, Packet $pk, CodecType $codec) : void{
+        assert($pk instanceof EntityEventPacket);
+        Binary::writeLong($out, $pk->actorRuntimeId);
+        Byte::writeUnsigned($out, $pk->eventId);
+    }
+}
