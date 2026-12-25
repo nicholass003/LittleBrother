@@ -56,6 +56,7 @@ use function base64_decode;
 use function chr;
 use function count;
 use function gettype;
+use function implode;
 use function is_array;
 use function is_object;
 use function is_string;
@@ -63,6 +64,8 @@ use function json_decode;
 use function json_encode;
 use function md5;
 use function ord;
+use function substr;
+use function time;
 use const JSON_THROW_ON_ERROR;
 
 final class LoginProcessor{
@@ -179,7 +182,7 @@ final class LoginProcessor{
 		);
 
 		$gameVersion = (string) ($clientClaims["GameVersion"] ?? "");
-		$minecraftVersion = MinecraftVersionNetwork::tryFrom($gameVersion);
+		$minecraftVersion = $gameVersion !== "" ? MinecraftVersionNetwork::tryFrom($gameVersion) : null; //0.15 does not send it
 
 		try{
 			$skin = $session->getTypeConverter()
@@ -310,6 +313,12 @@ final class LoginProcessor{
 			self::complete($session, $result, $authenticated, $authRequired, $error, $clientPublicKey);
 		};
 
+		$protocol = LittleBrother::getInstance()->getProtocolStorage()->getProtocol($session);
+		if($result->legacyChain !== null && count($result->legacyChain) === 1 && $protocol !== null && $protocol < ProtocolVersion::CURRENT_PACKETS){
+			$server->getAsyncPool()->submitTask(new TransitionLoginTask($result->legacyChain[0], $result->clientDataJwt, static fn(?string $error, ?string $clientPublicKey) => $onCompletion(false, $authRequired, $error, $clientPublicKey)));
+			return;
+		}
+
 		if($result->legacyChain !== null){
 			$rootKey = base64_decode(ProcessLegacyLoginTask::LEGACY_MOJANG_ROOT_PUBLIC_KEY, true);
 			if($rootKey === false){
@@ -360,8 +369,8 @@ final class LoginProcessor{
 				);
 				return;
 			}
-			if($error === null && $result->legacyChain !== null){
-				$session->getLogger()->info("Login refused: " . self::describeLegacyChain($result->legacyChain));
+			if($result->legacyChain !== null){
+				$session->getLogger()->info("Login refused: " . ($error === null ? self::describeLegacyChain($result->legacyChain) : "protocol $protocol, " . self::describeValidity($result->legacyChain)));
 			}
 			$finish(); //nothing is translated for a refused login
 			return;
@@ -380,6 +389,16 @@ final class LoginProcessor{
 		[$header, ] = JwtUtils::parse($chain[1]); //the first certificate is signed by the client itself
 		$key = $header["x5u"] ?? null;
 		return count($chain) . " certificates, signed by an unknown key " . (is_string($key) ? $key : "");
+	}
+
+	/** @param list<string> $chain */
+	private static function describeValidity(array $chain) : string{
+		$times = [];
+		foreach($chain as $jwt){
+			[, $claims] = JwtUtils::parse($jwt);
+			$times[] = substr(json_encode(["nbf" => $claims["nbf"] ?? null, "exp" => $claims["exp"] ?? null, "iat" => $claims["iat"] ?? null], JSON_THROW_ON_ERROR), 0, 120);
+		}
+		return count($chain) . " certificates (" . implode("; ", $times) . "), server time " . time();
 	}
 
 	private static function finish(NetworkSession $session, AuthResult $result, bool $authenticated, bool $authRequired, Translatable|string|null $error, ?string $clientPublicKey) : void{
