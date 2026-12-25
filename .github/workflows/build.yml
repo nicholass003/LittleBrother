@@ -29,8 +29,6 @@ jobs:
       - name: Stage PHAR and checksum
         run: |
           cp -- "${{ steps.pharynx.outputs.output-phar }}" LittleBrother.phar
-          # the licenses of the bundled libraries have to be in every copy
-          php -d phar.readonly=0 -r '$phar = new Phar("LittleBrother.phar"); $phar->addFile("LICENSE", "LICENSE"); foreach (["nicholass003/axiom", "paroxity/commando", "muqsit/simple-packet-handler", "bstats/pocketmine-mp"] as $library) { $phar->addFile("vendor/$library/LICENSE", "licenses/$library/LICENSE"); }'
           # compress per file, before the checksum and the attestation
           php -d phar.readonly=0 -r '$phar = new Phar("LittleBrother.phar"); $phar->startBuffering(); $phar->compressFiles(Phar::GZ); $phar->stopBuffering();'
           sha256sum LittleBrother.phar > LittleBrother.phar.sha256
