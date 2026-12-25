@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Packet\Transition;
+
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Data\PacketRecipient;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Data\Type\Vec3;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Enum\MovePlayerMode;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Packet\Packet;
+
+/** @since v81 */
+class MovePlayerPacket implements Packet{
+
+    public const ID = PacketIds::MOVE_PLAYER;
+    public const RECIPIENT = PacketRecipient::BOTH;
+
+    public int $actorRuntimeId;
+    public Vec3 $position;
+    public float $pitch = 0.0;
+    public float $yaw = 0.0;
+    public float $headYaw = 0.0;
+    public MovePlayerMode $mode;
+    public bool $onGround = false;
+    /** @since v113 */
+    public int $ridingActorRuntimeId = 0;
+    /** @since v113 */
+    public int $teleportCause = 0;
+    /** @since v113 */
+    public int $teleportItem = 0;
+}

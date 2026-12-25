@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Codec\v2272\Serializer\Attribute;
+
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Codec\SerializerInterface;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Codec\Support\StatelessForkable;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Data\Type\AttributeValueColorString;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Data\Type\AttributeValueColorValue;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Data\Type\ColorRgb;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Enum\AttributeValueColorType;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+use pmmp\encoding\VarInt;
+use function assert;
+
+class AttributeValueColorValueSerializer implements SerializerInterface{
+	use StatelessForkable;
+
+	public function read(ByteBufferReader $in, CodecType $codec) : AttributeValueColorValue{
+		return match(AttributeValueColorType::fromPacket(VarInt::readUnsignedInt($in))){
+			AttributeValueColorType::HEX => $codec->read(AttributeValueColorString::class, $in),
+			AttributeValueColorType::RGB => $codec->read(ColorRgb::class, $in),
+		};
+	}
+
+	public function write(ByteBufferWriter $out, mixed $data, CodecType $codec) : void{
+		assert($data instanceof AttributeValueColorValue);
+
+		VarInt::writeUnsignedInt($out, $data->type->toPacket());
+		match(true){
+			$data instanceof AttributeValueColorString => $codec->write(AttributeValueColorString::class, $out, $data),
+			$data instanceof ColorRgb => $codec->write(ColorRgb::class, $out, $data),
+			default => throw new \InvalidArgumentException("Unsupported color " . $data::class),
+		};
+	}
+}

@@ -23,9 +23,9 @@
 declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Convert\Item;
 
-use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\ItemStack;
-use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\ItemTableEntry;
-use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\ItemTypeEntry;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Data\Type\ItemStack;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Data\Type\ItemTableEntry;
+use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Data\Type\ItemTypeEntry;
 use pocketmine\data\bedrock\item\upgrade\ItemIdMetaUpgrader;
 use pocketmine\network\mcpe\protocol\types\ItemTypeEntry as ServerItemTypeEntry;
 use function array_flip;
