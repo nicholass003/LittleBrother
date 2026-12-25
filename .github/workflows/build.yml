@@ -17,10 +17,21 @@ jobs:
           php-version: ${{ matrix.php }}
           tools: composer
       - run: composer install --ignore-platform-reqs
-      # axolotl-pm replaces pocketmine-mp, but pharynx still looks for the package of the plugins that require it
-      - run: |
-          mkdir -p vendor/pocketmine/pocketmine-mp
-          echo '{"name":"pocketmine/pocketmine-mp"}' > vendor/pocketmine/pocketmine-mp/composer.json
+      # pharynx looks for the composer.json of every required package, also of those that are only replaced by another one
+      - name: Stub replaced packages
+        run: |
+          php -r '
+            $installed = json_decode(file_get_contents("vendor/composer/installed.json"), true, flags: JSON_THROW_ON_ERROR);
+            foreach ($installed["packages"] as $package) {
+              foreach (array_keys($package["replace"] ?? []) as $name) {
+                if (substr_count($name, "/") !== 1 || is_dir("vendor/$name")) {
+                  continue;
+                }
+                mkdir("vendor/$name", 0777, true);
+                file_put_contents("vendor/$name/composer.json", "{}");
+              }
+            }
+          '
       - uses: SOF3/pharynx@v0.2
         id: pharynx
         with:
