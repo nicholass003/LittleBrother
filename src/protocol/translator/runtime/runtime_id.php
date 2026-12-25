@@ -27,6 +27,7 @@ namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 use Nicholass003\Axiom\Data\Type\ItemStack;
 use Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
+use Nicholass003\LittleBrother\Convert\Item\ItemDamage;
 use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Protocol\Translator\RuntimePacketHandler;
@@ -76,6 +77,9 @@ abstract class RuntimeIdTranslationHandler implements RuntimePacketHandler{
 			$this->translateBlockId($blockRuntimeId, $protocol, $inbound);
 		if($table !== null){
 			$translated = $table->translateStack($stack, $inbound, $translateBlockId, $this->itemTables->getPlaceholderBlockId($protocol));
+			if($protocol < ProtocolVersion::ITEM_DAMAGE_TAG && $this->itemTables->isDurable($serverId)){
+				$translated = $inbound ? ItemDamage::toTag($translated) : ($table->isKnown($serverId) ? ItemDamage::toMeta($translated) : $translated);
+			}
 			if(!$inbound || $protocol >= ProtocolVersion::ITEM_BLOCK_IDS){
 				return $translated;
 			}

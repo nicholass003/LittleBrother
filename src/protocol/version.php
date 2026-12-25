@@ -275,6 +275,7 @@ final class ProtocolVersion{
 	public const RAW_DEFLATE = self::BE_1_16_0;
 	public const ITEM_STACK_REQUESTS = self::BE_1_16_0;
 	public const RECIPE_BLOCKS = self::BE_1_11_0;
+	public const ITEM_DAMAGE_TAG = self::BE_1_12_0;
 	public const RECIPE_WITHOUT_UUID = self::BE_1_4_0;
 	public const POSITIVE_WILDCARD_META = self::BE_1_1_0;
 	public const CRAFTING_IN_UI_SLOTS = self::BE_1_13_0;

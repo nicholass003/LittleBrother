@@ -28,7 +28,11 @@ use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use pocketmine\data\bedrock\block\BlockStateData;
 use pocketmine\data\bedrock\item\BlockItemIdMap;
+use pocketmine\data\bedrock\item\ItemTypeDeserializeException;
+use pocketmine\data\bedrock\item\SavedItemData;
 use pocketmine\inventory\CreativeInventory;
+use pocketmine\item\Durable;
+use pocketmine\item\Item;
 use pocketmine\network\mcpe\convert\TypeConverter;
 use pocketmine\utils\Filesystem;
 use pocketmine\world\format\io\GlobalItemDataHandlers;
@@ -52,6 +56,9 @@ final class ItemTableManager{
 
 	/** @var array<int, array<int, int>>|null */
 	private ?array $creativeBlockIds = null;
+
+	/** @var array<int, bool> */
+	private array $durableIds = [];
 
 	public function __construct(
 		private BedrockDataManager $dataManager,
@@ -82,6 +89,19 @@ final class ItemTableManager{
 			$hasServerIds,
 			array_filter(array_map(static fn(array $entry) : ?array => $entry["metas"] ?? null, $items))
 		);
+	}
+
+	public function isDurable(int $serverId) : bool{
+		return $this->durableIds[$serverId] ??= self::getServerItem($serverId) instanceof Durable;
+	}
+
+	private static function getServerItem(int $serverId) : ?Item{
+		try{
+			$name = TypeConverter::getInstance()->getItemTypeDictionary()->fromIntId($serverId);
+			return GlobalItemDataHandlers::getDeserializer()->deserializeType(new SavedItemData($name));
+		}catch(\InvalidArgumentException | ItemTypeDeserializeException){
+			return null;
+		}
 	}
 
 	private function getServerBlockName(int $serverId) : ?string{
