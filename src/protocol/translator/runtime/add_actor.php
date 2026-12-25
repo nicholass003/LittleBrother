@@ -28,18 +28,43 @@ use Nicholass003\Axiom\Data\Type\MetadataEntry;
 use Nicholass003\Axiom\Enum\MetadataPropertyType;
 use Nicholass003\Axiom\Packet\AddActorPacket;
 use Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\Convert\ActorMetadataTranslator;
+use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
+use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use pocketmine\network\mcpe\protocol\types\entity\EntityIds;
 use pocketmine\network\mcpe\protocol\types\entity\EntityMetadataProperties;
 use function assert;
 
 class AddActorTranslationHandler extends ItemStackWrapperTranslationHandler{
+	private const OLDEST_FALLING_BLOCK = 20;
+
+	public function __construct(
+		RuntimeBlockMapper $blockMapper,
+		ItemTableManager $itemTables,
+		private ActorMetadataTranslator $metadataTranslator
+	){
+		parent::__construct($blockMapper, $itemTables);
+	}
 
 	public function translate(int $protocol, Packet $packet, bool $inbound) : void{
 		assert($packet instanceof AddActorPacket);
 
+		$fallingBlock = null;
+		$isOldest = !$inbound && $protocol < ProtocolVersion::SUB_CHUNKS;
 		foreach($packet->metadata as $i => $metadata){
 			if($metadata->type === MetadataPropertyType::INT && $metadata->id === EntityMetadataProperties::VARIANT && $packet->type === EntityIds::FALLING_BLOCK){
-				$packet->metadata[$i] = new MetadataEntry($metadata->id, $metadata->type, $this->translateBlockId($metadata->value, $protocol, $inbound));
+				$fallingBlock = $this->translateBlockData($metadata->value, $protocol);
+				$packet->metadata[$i] = new MetadataEntry($metadata->id, $metadata->type, $fallingBlock);
+				if($isOldest){
+					unset($packet->metadata[$i]);
+				}
+			}
+		}
+		if(!$inbound){
+			$packet->metadata = $this->metadataTranslator->serverToClient($protocol, $packet->metadata);
+			if($isOldest && $fallingBlock !== null){
+				$packet->metadata[] = new MetadataEntry(self::OLDEST_FALLING_BLOCK, MetadataPropertyType::INT, $fallingBlock);
 			}
 		}
 	}

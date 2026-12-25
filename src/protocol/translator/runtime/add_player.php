@@ -26,13 +26,27 @@ namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 
 use Nicholass003\Axiom\Packet\AddPlayerPacket;
 use Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\Convert\ActorMetadataTranslator;
+use Nicholass003\LittleBrother\Convert\Block\RuntimeBlockMapper;
+use Nicholass003\LittleBrother\Convert\Item\ItemTableManager;
 use function assert;
 
 class AddPlayerTranslationHandler extends ItemStackWrapperTranslationHandler{
+
+	public function __construct(
+		RuntimeBlockMapper $blockMapper,
+		ItemTableManager $itemTables,
+		private ActorMetadataTranslator $metadataTranslator
+	){
+		parent::__construct($blockMapper, $itemTables);
+	}
 
 	public function translate(int $protocol, Packet $packet, bool $inbound) : void{
 		assert($packet instanceof AddPlayerPacket);
 
 		$packet->item = $this->translateWrapper($packet->item, $protocol, $inbound);
+		if(!$inbound){
+			$packet->metadata = $this->metadataTranslator->serverToClient($protocol, $packet->metadata);
+		}
 	}
 }

@@ -51,6 +51,7 @@ use Nicholass003\Axiom\Packet\PacketIds;
 use Nicholass003\Axiom\Packet\PlayerListPacket;
 use Nicholass003\Axiom\Packet\PlayerSkinPacket;
 use Nicholass003\Axiom\Packet\RequestAbilityPacket;
+use Nicholass003\Axiom\Packet\SetActorDataPacket;
 use Nicholass003\Axiom\Packet\StartGamePacket;
 use Nicholass003\Axiom\Packet\UpdateAbilitiesPacket;
 use Nicholass003\Axiom\Packet\UpdateBlockPacket;
@@ -58,6 +59,7 @@ use Nicholass003\Axiom\Packet\UpdateBlockSyncedPacket;
 use Nicholass003\Axiom\Packet\UpdateSubChunkBlocksPacket;
 use Nicholass003\Axiom\Packet\VirtualContainerOpenPacket;
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Convert\ActorMetadataTranslator;
 use Nicholass003\LittleBrother\Convert\Block\FlatChunkConverter;
 use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
@@ -84,6 +86,7 @@ use Nicholass003\LittleBrother\Protocol\Translator\Runtime\MobArmorEquipmentTran
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\MobEquipmentTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\PlayerListTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\PlayerSkinTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\SetActorDataTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\StartGameTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\UpdateBlockSyncedTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\UpdateBlockTranslationHandler;
@@ -131,10 +134,11 @@ final class PacketTranslator{
 		$itemMapper = $this->plugin->getItemRuntimeIdMapper();
 		$itemTables = $this->plugin->getItemTableManager();
 		$chunkTranslator = $this->plugin->getChunkTranslator();
+		$metadataTranslator = new ActorMetadataTranslator();
 
-		$this->packetHandlers[AddActorPacket::ID] = new AddActorTranslationHandler($blockMapper, $itemTables);
-		$this->packetHandlers[AddItemActorPacket::ID] = new AddItemActorTranslationHandler($blockMapper, $itemTables);
-		$this->packetHandlers[AddPlayerPacket::ID] = new AddPlayerTranslationHandler($blockMapper, $itemTables);
+		$this->packetHandlers[AddActorPacket::ID] = new AddActorTranslationHandler($blockMapper, $itemTables, $metadataTranslator);
+		$this->packetHandlers[AddItemActorPacket::ID] = new AddItemActorTranslationHandler($blockMapper, $itemTables, $metadataTranslator);
+		$this->packetHandlers[AddPlayerPacket::ID] = new AddPlayerTranslationHandler($blockMapper, $itemTables, $metadataTranslator);
 		$this->packetHandlers[CraftingDataPacket::ID] = new CraftingDataTranslationHandler($blockMapper, $itemTables);
 		$this->packetHandlers[CreativeContentPacket::ID] = new CreativeContentTranslationHandler($blockMapper, $itemTables);
 		$this->packetHandlers[InventoryContentPacket::ID] = new InventoryContentTranslationHandler($blockMapper, $itemTables);
@@ -149,6 +153,7 @@ final class PacketTranslator{
 
 		$this->packetHandlers[PlayerListPacket::ID] = new PlayerListTranslationHandler();
 		$this->packetHandlers[PlayerSkinPacket::ID] = new PlayerSkinTranslationHandler();
+		$this->packetHandlers[SetActorDataPacket::ID] = new SetActorDataTranslationHandler($metadataTranslator);
 		$this->packetHandlers[StartGamePacket::ID] = new StartGameTranslationHandler($this->plugin->getBedrockDataManager(), $itemTables);
 
 		$this->packetHandlers[LevelEventPacket::ID] = new LevelEventPacketHandler($blockMapper, $itemTables);
