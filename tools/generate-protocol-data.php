@@ -23,6 +23,8 @@
 
 declare(strict_types=1);
 
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\VarInt;
 use pocketmine\data\bedrock\block\BlockStateData;
 use pocketmine\errorhandler\ErrorToExceptionHandler;
 use pocketmine\nbt\BigEndianNbtSerializer;
@@ -32,6 +34,21 @@ use pocketmine\nbt\TreeRoot;
 use pocketmine\network\mcpe\protocol\serializer\NetworkNbtSerializer;
 
 require __DIR__ . '/../vendor/autoload.php';
+
+//map, written book, command block minecart and the results of the lab table, neither in the creative inventory nor in recipes
+const HIDDEN_ITEMS = [358, 387, 443, 447, 449, 453];
+
+//first protocol => blocks and items that the lists of the generated versions have, but the older versions do not
+const LATER_IDS = [
+	282 => [470],
+	274 => [468, 469],
+	137 => [84, 160, 176, 177, 241, 386, 387, 401, 402, 425, 446, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510, 511],
+	113 => [205, 213, 214, 215, 216, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 450, 452],
+	92 => [119, 122, 130, 200, 201, 203, 206, 207, 208, 209, 240, 252, 368, 381, 426, 432, 433, 437, 441, 444, 445],
+	91 => [137, 138, 168, 169, 188, 189, 399, 409, 422, 443]
+];
+
+const OCEAN_BIOMES = [40, 41, 42, 43, 44, 45, 46, 47]; //since 1.4
 
 $opts = getopt('', ['config:', 'token:']);
 
@@ -66,9 +83,11 @@ foreach($versions as $protocol => $dataset){
 	if(is_array($dataset)){
 		$bedrockBranch = $dataset["bedrock_data"] ?? null;
 		$networkVersion = $dataset["network_data"] ?? null;
+		$pocketMineTag = $dataset["pocketmine"] ?? null;
 	}else{
 		$bedrockBranch = $dataset;
 		$networkVersion = preg_replace('/^bedrock-/', '', $dataset);
+		$pocketMineTag = null;
 	}
 
 	echo "Protocol $protocol\n";
@@ -91,6 +110,34 @@ foreach($versions as $protocol => $dataset){
 	 */
 
 	if($bedrockBranch !== null){
+		// these clients get the whole block palette and the item ids of their version from the server
+		if($protocol < 388){
+			generateMetaPaletteData($protocol, $dir, $bedrockBranch, $pocketMineTag, $token);
+		}
+
+		if($protocol < 419){
+			if(!file_exists($canonicalPath)){
+				echo "  converting required_block_states\n";
+				file_put_contents($canonicalPath, convertRequiredStatesToCanonical(
+					githubFetch("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/required_block_states.nbt", $token)
+				));
+			}
+			if(!file_exists("$dir/block_id_map.json")){
+				echo "  fetching block_id_map\n";
+				file_put_contents(
+					"$dir/block_id_map.json",
+					githubFetch("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/block_id_map.json", $token)
+				);
+			}
+			if(!file_exists($requiredPath)){
+				echo "  converting item_id_map\n";
+				file_put_contents($requiredPath, encodeFixedItemList(
+					fetchJson("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/item_id_map.json", $token),
+					fetchJson("https://raw.githubusercontent.com/axolotl-pm/BedrockData/$bedrockBranch/creativeitems.json", $token)
+				));
+			}
+		}
+
 		if(!file_exists($canonicalPath)){
 			echo "  fetching canonical_block_states\n";
 			file_put_contents(
@@ -141,10 +188,10 @@ foreach($versions as $protocol => $dataset){
 			echo $biomeIdMap !== null ? "  fetching biome_id_map\n" : "  generating biome_id_map\n";
 			file_put_contents(
 				$biomeIdMapPath,
-				$biomeIdMap ?? json_encode(generateBiomeIdMap(
+				$biomeIdMap ?? json_encode(array_diff(array_diff_key(generateBiomeIdMap(
 					$biomeDefinitionsPath,
 					githubFetch("https://raw.githubusercontent.com/axolotl-pm/BedrockData/bedrock-1.17.30/biome_id_map.json", $token)
-				), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)
+				), $protocol < 313 ? ["bamboo_jungle" => true, "bamboo_jungle_hills" => true] : []), $protocol < 261 ? OCEAN_BIOMES : []), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)
 			);
 		}
 
@@ -279,6 +326,194 @@ function convertPaletteToCanonical(string $paletteData) : string{
 	}
 
 	return (new NetworkNbtSerializer())->writeMultiple($block_states);
+}
+
+function generateMetaPaletteData(int $protocol, string $dir, string $bedrockBranch, ?string $pocketMineTag, ?string $token) : void{
+	$bedrockData = "https://raw.githubusercontent.com/axolotl-pm/BedrockData";
+	$pocketMine = "https://raw.githubusercontent.com/pmmp/PocketMine-MP";
+
+	if(!file_exists("$dir/canonical_block_states.nbt")){
+		$palette = [];
+		if($protocol < 282){
+			echo "  converting runtimeid_table of PocketMine-MP $pocketMineTag\n";
+			$palette = generateBuiltInPalette($dir, $protocol, fetchJson("$pocketMine/$pocketMineTag/src/pocketmine/resources/runtimeid_table.json", $token));
+		}elseif($pocketMineTag !== null){
+			echo "  converting runtimeid_table of PocketMine-MP $pocketMineTag\n";
+			foreach(fetchJson("$pocketMine/$pocketMineTag/src/pocketmine/resources/runtimeid_table.json", $token) as $entry){
+				$palette[$entry["name"]][] = $entry["data"];
+			}
+			$palette = sortPalette($palette);
+		}else{
+			echo "  converting required_block_states\n";
+			foreach(fetchJson("$bedrockData/$bedrockBranch/required_block_states.json", $token) as $prefix => $blocks){
+				foreach($blocks as $name => $metas){
+					$palette["$prefix:$name"] = $metas;
+				}
+			}
+			$palette = sortPalette($palette);
+		}
+		[$states, $metas] = convertMetaPaletteToCanonical($palette);
+		file_put_contents("$dir/canonical_block_states.nbt", $states);
+		file_put_contents("$dir/block_state_meta_map.json", json_encode($metas, JSON_THROW_ON_ERROR));
+	}
+
+	$blockIds = githubFetchOptional("$bedrockData/$bedrockBranch/block_id_map.json", $token);
+	if(!file_exists("$dir/block_id_map.json")){
+		echo "  fetching block_id_map\n";
+		file_put_contents("$dir/block_id_map.json", $blockIds ?? githubFetch("$bedrockData/bedrock-1.11.0/block_id_map.json", $token));
+	}
+
+	if(!file_exists("$dir/required_item_list.json")){
+		echo "  generating required_item_list\n";
+		//1.2 has no BedrockData of its own
+		$resources = $protocol < 261 ? "$pocketMine/$pocketMineTag/src/pocketmine/resources" : "$bedrockData/$bedrockBranch";
+		$creativeItems = fetchJson("$resources/creativeitems.json", $token);
+		$ids = fetchJson("$bedrockData/bedrock-1.12.0/item_id_map.json", $token);
+		if($bedrockBranch !== "bedrock-1.12.0"){
+			$blocks = [];
+			foreach((new NetworkNbtSerializer())->readMultiple(file_get_contents("$dir/canonical_block_states.nbt")) as $root){
+				$blocks[$root->mustGetCompoundTag()->getString("name")] = true;
+			}
+			$known = array_fill_keys(array_filter(HIDDEN_ITEMS, fn(int $id) => $protocol >= 261 || $id < 444), true);
+			array_walk_recursive($creativeItems, function(mixed $value, string|int $key) use (&$known) : void{
+				if($key === "id"){
+					$known[$value] = true;
+				}
+			});
+			$recipes = fetchJson("$resources/recipes.json", $token);
+			array_walk_recursive($recipes, function(mixed $value, string|int $key) use (&$known) : void{
+				if($key === "id" && is_int($value)){
+					$known[$value] = true;
+				}
+			});
+			$blockIds = array_flip(json_decode(file_get_contents("$dir/block_id_map.json"), true, flags: JSON_THROW_ON_ERROR));
+			$ids = array_filter($ids, fn(int $id, string $name) => match(true){
+				$protocol >= 282 || $id > 255 => isset($known[$id]) || ($id < 256 && isset($blocks[$name])),
+				$id >= 0 => isset($blockIds[$id]),
+				default => $protocol >= 261 && isset($blockIds[255 - $id]) //1.2 has no items for later blocks
+			}, ARRAY_FILTER_USE_BOTH);
+			$ids = array_diff($ids, getLaterIds($protocol));
+		}
+		file_put_contents("$dir/required_item_list.json", encodeFixedItemList($ids, $creativeItems));
+	}
+
+	if(!file_exists("$dir/biome_definitions.nbt")){
+		echo "  extracting biome_definitions\n"; //the same from 1.10 to 1.12, the older versions of PocketMine-MP have none
+		$source = githubFetch("$pocketMine/3.9.0/src/pocketmine/network/mcpe/protocol/BiomeDefinitionListPacket.php", $token);
+		if(preg_match('/HARDCODED_NBT_BLOB = "([^"]+)"/', $source, $matches) !== 1){
+			throw new RuntimeException("No biome definitions found");
+		}
+		file_put_contents("$dir/biome_definitions.nbt", base64_decode($matches[1], true));
+	}
+}
+
+/**
+ * @return list<int>
+ */
+function getLaterIds(int $protocol) : array{
+	return array_merge(...array_values(array_filter(LATER_IDS, fn(int $firstProtocol) => $protocol < $firstProtocol, ARRAY_FILTER_USE_KEY)));
+}
+
+/**
+ * @param array<string, list<int>> $palette
+ * @return list<array{string, int}>
+ */
+function sortPalette(array $palette) : array{
+	$result = [];
+	foreach($palette as $name => $metas){
+		sort($metas);
+		foreach($metas as $meta){
+			$result[] = [$name, $meta];
+		}
+	}
+	return $result;
+}
+
+/**
+ * @param list<array{name: string, data: int, id: int, runtimeID: int}> $table
+ * @return list<array{string, int}>
+ */
+function generateBuiltInPalette(string $dir, int $protocol, array $table) : array{
+	if($protocol < 223){ //no runtime IDs
+		$laterIds = getLaterIds($protocol);
+		$table = array_values(array_filter($table, fn(array $entry) => $entry["id"] < 256 && !in_array($entry["id"], $laterIds, true)));
+		$table = array_map(fn(array $entry, int $id) => ["runtimeID" => $id] + $entry, $table, array_keys($table));
+	}
+	file_put_contents("$dir/block_id_map.json", json_encode(array_column($table, "id", "name"), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+	$blocks = array_column($table, null, "runtimeID");
+	$palette = [];
+	//these clients do not get a palette, the position of a block has to be its runtime ID
+	for($id = 0, $last = max(array_keys($blocks)); $id <= $last; $id++){
+		$palette[] = isset($blocks[$id]) ? [$blocks[$id]["name"], $blocks[$id]["data"]] : ["minecraft:air", 0];
+	}
+	return $palette;
+}
+
+/**
+ * @param list<array{string, int}> $palette
+ * @return array{string, list<int>}
+ */
+function convertMetaPaletteToCanonical(array $palette) : array{
+	$reader = new ByteBufferReader(file_get_contents(__DIR__ . "/../vendor/axolotl-pm/bedrock-block-upgrade-schema/id_meta_to_nbt/1.12.0.bin"));
+	$serializer = new LittleEndianNbtSerializer();
+	$states = [];
+	for($i = VarInt::readUnsignedInt($reader); $i > 0; $i--){
+		$name = $reader->readByteArray(VarInt::readUnsignedInt($reader));
+		for($j = VarInt::readUnsignedInt($reader); $j > 0; $j--){
+			$meta = VarInt::readUnsignedInt($reader);
+			$offset = $reader->getOffset();
+			$states[$name][$meta] = $serializer->read($reader->getData(), $offset);
+			$reader->setOffset($offset);
+		}
+	}
+
+	$roots = [];
+	$metaMap = [];
+	foreach($palette as [$name, $meta]){
+		$roots[] = $states[$name][$meta] ?? $states[$name][0] ?? new TreeRoot((new BlockStateData($name, [], 0))->toVanillaNbt());
+		$metaMap[] = $meta;
+	}
+	return [(new NetworkNbtSerializer())->writeMultiple($roots), $metaMap];
+}
+
+/**
+ * @param array<string, int>              $ids
+ * @param list<array{id: int, damage?: int}> $creativeItems
+ */
+function encodeFixedItemList(array $ids, array $creativeItems) : string{
+	$metas = [];
+	foreach($creativeItems as $item){
+		$metas[$item["id"]][$item["damage"] ?? 0] = true;
+	}
+
+	$result = [];
+	foreach($ids as $name => $id){
+		$result[$name] = ["runtime_id" => $id, "component_based" => false];
+		if(count($metas[$id] ?? []) > 1){
+			$result[$name]["metas"] = array_keys($metas[$id]);
+		}
+	}
+	return json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+}
+
+/**
+ * @return mixed[]
+ */
+function fetchJson(string $url, ?string $token) : array{
+	return json_decode(githubFetch($url, $token), true, flags: JSON_THROW_ON_ERROR);
+}
+
+function convertRequiredStatesToCanonical(string $requiredStates) : string{
+	$serializer = new NetworkNbtSerializer();
+	$roots = [];
+
+	/** @var CompoundTag $entry */
+	foreach($serializer->read($requiredStates)->getTag()->getValue() as $entry){
+		$roots[] = new TreeRoot($entry->getCompoundTag("block"));
+	}
+
+	return $serializer->writeMultiple($roots);
 }
 
 /**
