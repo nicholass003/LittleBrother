@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\Nicholass003\Axiom\Codec\v313\Serializer;
+
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\Nicholass003\Axiom\Codec\CodecHelper;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\Nicholass003\Axiom\Codec\SerializerInterface;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\Nicholass003\Axiom\Codec\Support\StatelessForkable;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\Nicholass003\Axiom\Data\Type\ItemStack;
+use pmmp\encoding\Byte;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+use pmmp\encoding\LE;
+use pmmp\encoding\VarInt;
+use pocketmine\nbt\LittleEndianNbtSerializer;
+use function strlen;
+use function substr;
+
+class ItemStackSerializer implements SerializerInterface{
+	use StatelessForkable;
+
+	public function read(ByteBufferReader $in, CodecType $codec) : ItemStack{
+		$id = VarInt::readSignedInt($in);
+		if($id === 0 || $id === -1){
+			return new ItemStack($id, 0, 0, 0, '');
+		}
+		$aux = VarInt::readSignedInt($in);
+		$extra = new ByteBufferWriter();
+		$nbtLength = LE::readUnsignedShort($in);
+		if($nbtLength === 0){
+			LE::writeSignedShort($extra, 0);
+		}else{
+			LE::writeSignedShort($extra, -1);
+			Byte::writeUnsigned($extra, 1);
+			$extra->writeByteArray($in->readByteArray($nbtLength));
+		}
+		//can place on, can destroy
+		for($i = 0; $i < 2; ++$i){
+			$count = VarInt::readSignedInt($in);
+			LE::writeSignedInt($extra, $count);
+			for($j = 0; $j < $count; ++$j){
+				$block = CodecHelper::readString($in);
+				LE::writeUnsignedShort($extra, strlen($block));
+				$extra->writeByteArray($block);
+			}
+		}
+		return new ItemStack($id, $aux >> 8, $aux & 0xff, 0, $extra->getData());
+	}
+
+	public function write(ByteBufferWriter $out, mixed $data, CodecType $codec) : void{
+		assert($data instanceof ItemStack);
+
+		VarInt::writeSignedInt($out, $data->id);
+		if($data->id === 0 || $data->id === -1){
+			return;
+		}
+		VarInt::writeSignedInt($out, ($data->meta << 8) | ($data->count & 0xff));
+		$extra = new ByteBufferReader($data->rawExtraData);
+		$nbtLength = $extra->getUnreadLength() > 0 ? LE::readSignedShort($extra) : 0;
+		if($nbtLength === 0){
+			LE::writeSignedShort($out, 0);
+		}else{
+			$start = $extra->getOffset() + 1;
+			$offset = $start;
+			(new LittleEndianNbtSerializer())->read($data->rawExtraData, $offset);
+			LE::writeUnsignedShort($out, $offset - $start);
+			$out->writeByteArray(substr($data->rawExtraData, $start, $offset - $start));
+			$extra->setOffset($offset);
+		}
+		//can place on, can destroy
+		for($i = 0; $i < 2; ++$i){
+			$count = $extra->getUnreadLength() > 0 ? LE::readSignedInt($extra) : 0;
+			VarInt::writeSignedInt($out, $count);
+			for($j = 0; $j < $count; ++$j){
+				CodecHelper::writeString($out, $extra->readByteArray(LE::readUnsignedShort($extra)));
+			}
+		}
+	}
+}

@@ -24,8 +24,8 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother;
 
-use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\bStats\PocketmineMp\Metrics;
-use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\CortexPE\Commando\PacketHooker;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\bStats\PocketmineMp\Metrics;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\CortexPE\Commando\PacketHooker;
 use Nicholass003\LittleBrother\Auth\Xbox\XboxCodeLogin;
 use Nicholass003\LittleBrother\Command\ProtocolCommand;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;

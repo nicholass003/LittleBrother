@@ -24,8 +24,8 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Legacy\View;
 
-use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Packet\Legacy\BatchPacket;
-use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\Nicholass003\Axiom\Packet\Legacy\FullChunkDataPacket;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\Nicholass003\Axiom\Packet\Legacy\BatchPacket;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\Nicholass003\Axiom\Packet\Legacy\FullChunkDataPacket;
 use Nicholass003\LittleBrother\Legacy\Session\Connection;
 use Nicholass003\LittleBrother\Legacy\World\ChangeWatcher;
 use Nicholass003\LittleBrother\Legacy\World\TerrainSerializer;

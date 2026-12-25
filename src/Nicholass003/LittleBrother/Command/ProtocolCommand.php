@@ -24,8 +24,8 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Command;
 
-use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\CortexPE\Commando\args\IntegerArgument;
-use Nicholass003\LittleBrother\libs\_155ae385cdfa2b11\CortexPE\Commando\BaseCommand;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\CortexPE\Commando\args\IntegerArgument;
+use Nicholass003\LittleBrother\libs\_83973d53e1c6a6cf\CortexPE\Commando\BaseCommand;
 use Nicholass003\LittleBrother\LittleBrother;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use pocketmine\command\CommandSender;
