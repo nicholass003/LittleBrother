@@ -35,7 +35,7 @@ use Nicholass003\LittleBrother\Protocol\Translator\PacketReplacer;
 
 final class FlyingReplacer implements PacketReplacer{
 
-	public function replace(Packet $packet) : ?Packet{
+	public function replace(int $protocol, Packet $packet) : ?Packet{
 		$flying = match(true){
 			$packet instanceof AdventureSettingsPacket => ($packet->flags & AbilitiesReplacer::FLAG_FLYING) !== 0,
 			$packet instanceof RequestAbilityPacket && $packet->abilityId === RequestAbilityType::FLYING => (bool) $packet->abilityValue,

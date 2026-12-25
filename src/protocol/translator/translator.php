@@ -47,6 +47,7 @@ use Nicholass003\Axiom\Packet\LevelEventPacket;
 use Nicholass003\Axiom\Packet\LevelSoundEventPacket;
 use Nicholass003\Axiom\Packet\MobArmorEquipmentPacket;
 use Nicholass003\Axiom\Packet\MobEquipmentPacket;
+use Nicholass003\Axiom\Packet\MovePlayerPacket;
 use Nicholass003\Axiom\Packet\PacketIds;
 use Nicholass003\Axiom\Packet\PlayerListPacket;
 use Nicholass003\Axiom\Packet\PlayerSkinPacket;
@@ -71,6 +72,7 @@ use Nicholass003\LittleBrother\Protocol\Translator\Runtime\AvailableCommandsTran
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\BiomeDefinitionListTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\BlockActorDataTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CraftingDataTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CreativeContentReplacer;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\CreativeContentTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\FlyingReplacer;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\InventoryContentTranslationHandler;
@@ -82,8 +84,10 @@ use Nicholass003\LittleBrother\Protocol\Translator\Runtime\ItemTableTranslationH
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelChunkRuntimeHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelEventPacketHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelSoundEventPacketHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\LevelSoundEventReplacer;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\MobArmorEquipmentTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\MobEquipmentTranslationHandler;
+use Nicholass003\LittleBrother\Protocol\Translator\Runtime\MovementReplacer;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\PlayerListTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\PlayerSkinTranslationHandler;
 use Nicholass003\LittleBrother\Protocol\Translator\Runtime\SetActorDataTranslationHandler;
@@ -114,7 +118,7 @@ final class PacketTranslator{
 	/** @var array<int, PacketReplacer> */
 	private array $outboundReplacers = [];
 
-	/** @var array<int, PacketReplacer> */
+	/** @var array<int, array{PacketReplacer, int}> */
 	private array $inboundReplacers = [];
 
 	/** @var array<string, true> */
@@ -168,11 +172,14 @@ final class PacketTranslator{
 		$this->packetHandlers[LevelChunkPacket::ID] = new LevelChunkRuntimeHandler($chunkTranslator, new FlatChunkConverter($this->plugin->getBiomeTranslator()));
 
 		$this->outboundReplacers[UpdateAbilitiesPacket::ID] = new AbilitiesReplacer();
-		$this->inboundReplacers[AdventureSettingsPacket::ID] = $this->inboundReplacers[RequestAbilityPacket::ID] = new FlyingReplacer();
+		$this->outboundReplacers[CreativeContentPacket::ID] = new CreativeContentReplacer();
+		$this->outboundReplacers[LevelSoundEventPacket::ID] = new LevelSoundEventReplacer();
+		$this->inboundReplacers[AdventureSettingsPacket::ID] = $this->inboundReplacers[RequestAbilityPacket::ID] = [new FlyingReplacer(), ProtocolVersion::FLYING_INPUT];
+		$this->inboundReplacers[MovePlayerPacket::ID] = [new MovementReplacer(), ProtocolVersion::MOVEMENT_INPUT];
 	}
 
 	private function getClientCodecs(int $protocol, ?MinecraftVersionNetwork $mc) : CodecBuilder{
-		if($protocol >= ProtocolVersion::ITEM_EXTRA_DATA_LENGTH){
+		if($protocol >= ProtocolVersion::ITEM_EXTRA_DATA_LENGTH || $protocol < ProtocolVersion::SERVER_ITEM_IDS){
 			return Axiom::for($protocol, $mc);
 		}
 		$key = $protocol . "|" . ($mc?->__toString() ?? "*");
@@ -204,14 +211,19 @@ final class PacketTranslator{
 		$reader = new ByteBufferReader($payload);
 
 		try{
-			$header = VarInt::readUnsignedInt($reader);
+			$header = ClientPacketHeader::read($protocol, $reader);
 		}catch(\Throwable $e){
 			Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Failed reading packet header: " . $e->getMessage());
 			Debugger::debug(TextFormat::RED . "[STRICT][INBOUND] Payload(base64): " . base64_encode($payload));
 			return null;
 		}
 
-		$packetId = $header & DataPacket::PID_MASK;
+		$wireId = $header & DataPacket::PID_MASK;
+		$packetId = $builderSource->fromWireId($wireId);
+		if($packetId === null){
+			$this->dropUnsupported("IN", $protocol, $wireId, "no packet with this id in client protocol {$protocol}");
+			return null;
+		}
 		$quiet = $this->isNoisy($packetId);
 
 		if($debug){
@@ -234,7 +246,10 @@ final class PacketTranslator{
 		}
 
 		$codecTarget = $builderTarget->get($packetId);
-		$replacer = $protocol < ProtocolVersion::FLYING_INPUT ? $this->inboundReplacers[$packetId] ?? null : null;
+		[$replacer, $firstProtocolWithout] = $this->inboundReplacers[$packetId] ?? [null, 0];
+		if($protocol >= $firstProtocolWithout){
+			$replacer = null;
+		}
 		if($codecTarget === null && $replacer === null){
 			$this->dropUnsupported("IN", $protocol, $packetId, "no codec in server protocol " . ProtocolInfo::CURRENT_PROTOCOL);
 			return null;
@@ -285,13 +300,12 @@ final class PacketTranslator{
 		}
 
 		if($replacer !== null){
-			$packet = $replacer->replace($packet);
+			$packet = $replacer->replace($protocol, $packet);
 			$codecTarget = $packet !== null ? $builderTarget->get($packet::ID) : null;
 			if($packet === null || $codecTarget === null){
 				$this->dropUnsupported("IN", $protocol, $packetId, "no replacement");
 				return null;
 			}
-			$header = ($header & ~DataPacket::PID_MASK) | $packet::ID;
 		}
 
 		try{
@@ -300,7 +314,7 @@ final class PacketTranslator{
 			}
 
 			$writer = new ByteBufferWriter();
-			VarInt::writeUnsignedInt($writer, $header); //keeps the sub client ids
+			VarInt::writeUnsignedInt($writer, ($header & ~DataPacket::PID_MASK) | $packet::ID); //keeps the sub client ids
 			$codecTarget->encode($writer, $packet, $builderTarget->getCodecType());
 
 			$data = $writer->getData();
@@ -418,13 +432,12 @@ final class PacketTranslator{
 		}
 
 		if($replacer !== null){
-			$packet = $replacer->replace($packet);
+			$packet = $replacer->replace($protocol, $packet);
 			$codecTarget = $packet !== null ? $builderTarget->get($packet::ID) : null;
 			if($packet === null || $codecTarget === null){
 				$this->dropUnsupported("OUT", $protocol, $packetId, "no replacement");
 				return null;
 			}
-			$header = ($header & ~DataPacket::PID_MASK) | $packet::ID;
 		}
 
 		try{
@@ -433,7 +446,7 @@ final class PacketTranslator{
 			}
 
 			$writer = new ByteBufferWriter();
-			VarInt::writeUnsignedInt($writer, $header); //keeps the sub client ids
+			ClientPacketHeader::write($protocol, $writer, ($header & ~DataPacket::PID_MASK) | $builderTarget->toWireId($packet::ID)); //keeps the sub client ids
 			$codecTarget->encode($writer, $packet, $builderTarget->getCodecType());
 
 			$data = $writer->getData();

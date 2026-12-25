@@ -27,5 +27,5 @@ namespace Nicholass003\LittleBrother\Protocol\Translator;
 use Nicholass003\Axiom\Packet\Packet;
 
 interface PacketReplacer{
-	public function replace(Packet $packet) : ?Packet;
+	public function replace(int $protocol, Packet $packet) : ?Packet;
 }

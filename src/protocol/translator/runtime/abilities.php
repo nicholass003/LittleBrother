@@ -55,7 +55,7 @@ final class AbilitiesReplacer implements PacketReplacer{
 
 	public const FLAG_FLYING = 0x200;
 
-	public function replace(Packet $packet) : Packet{
+	public function replace(int $protocol, Packet $packet) : Packet{
 		assert($packet instanceof UpdateAbilitiesPacket);
 
 		$abilities = [];
