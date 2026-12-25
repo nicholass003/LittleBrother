@@ -26,6 +26,7 @@ namespace Nicholass003\LittleBrother\Protocol;
 
 use Nicholass003\LittleBrother\Protocol\Encryption\EncryptionInjector;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
+use Nicholass003\LittleBrother\Protocol\Translator\ZlibHeader;
 use pmmp\encoding\BE;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\DataDecodeException;
@@ -85,12 +86,16 @@ final class SessionPreparer{
 			return null;
 		}
 		try{
-			foreach(PacketBatch::decodeRaw(new ByteBufferReader(ZlibCompressor::getInstance()->decompress($payload))) as $buffer){
+			$deflated = ZlibHeader::isPresent($payload) ? ZlibHeader::remove($payload) : $payload;
+			foreach(PacketBatch::decodeRaw(new ByteBufferReader(ZlibCompressor::getInstance()->decompress($deflated))) as $buffer){
 				$reader = new ByteBufferReader($buffer);
 				if((VarInt::readUnsignedInt($reader) & DataPacket::PID_MASK) !== ProtocolInfo::LOGIN_PACKET){
 					return null;
 				}
 				$protocol = BE::readUnsignedInt($reader);
+				if($protocol === 0){ //two sub client ids come first
+					$protocol = BE::readUnsignedShort($reader);
+				}
 				return $protocol < ProtocolVersion::NETWORK_SETTINGS && in_array($protocol, ProtocolVersion::SUPPORTED_PROTOCOLS, true) ? $protocol : null;
 			}
 		}catch(DecompressionException | DataDecodeException | PacketDecodeException){

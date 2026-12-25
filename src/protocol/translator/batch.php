@@ -68,7 +68,7 @@ class PacketBatchTranslator{
 
 		try{
 			if($compressionId === CompressionAlgorithm::ZLIB->value){
-				$decompressed = $this->compressor->decompress($compressed);
+				$decompressed = $this->compressor->decompress($inbound && $protocol < ProtocolVersion::RAW_DEFLATE ? ZlibHeader::remove($compressed) : $compressed);
 			}else{
 				$decompressed = $compressed;
 			}
@@ -84,7 +84,8 @@ class PacketBatchTranslator{
 
 		try{
 			if(!$inbound && $protocol < ProtocolVersion::COMPRESSION_ID){
-				return $this->compressor->compress($translated); //these clients expect every batch to be compressed
+				$deflated = $this->compressor->compress($translated); //these clients expect every batch to be compressed
+				return $protocol < ProtocolVersion::RAW_DEFLATE ? ZlibHeader::add($deflated, $translated) : $deflated;
 			}
 			if($compressionId === CompressionAlgorithm::ZLIB->value){
 				$recompressed = $this->compressor->compress($translated);
