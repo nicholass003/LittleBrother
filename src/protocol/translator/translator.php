@@ -48,6 +48,7 @@ use Nicholass003\Axiom\Packet\LevelSoundEventPacket;
 use Nicholass003\Axiom\Packet\MobArmorEquipmentPacket;
 use Nicholass003\Axiom\Packet\MobEquipmentPacket;
 use Nicholass003\Axiom\Packet\MovePlayerPacket;
+use Nicholass003\Axiom\Packet\Packet;
 use Nicholass003\Axiom\Packet\PacketIds;
 use Nicholass003\Axiom\Packet\PlayerListPacket;
 use Nicholass003\Axiom\Packet\PlayerSkinPacket;
@@ -178,6 +179,12 @@ final class PacketTranslator{
 		$this->outboundReplacers[LevelSoundEventPacket::ID] = new LevelSoundEventReplacer();
 		$this->inboundReplacers[AdventureSettingsPacket::ID] = $this->inboundReplacers[RequestAbilityPacket::ID] = [new FlyingReplacer(), ProtocolVersion::FLYING_INPUT];
 		$this->inboundReplacers[MovePlayerPacket::ID] = [new MovementReplacer(), ProtocolVersion::MOVEMENT_INPUT];
+	}
+
+	public function handle(int $protocol, Packet $packet, bool $inbound) : void{
+		if(isset($this->packetHandlers[$packet::ID])){
+			$this->packetHandlers[$packet::ID]->translate($protocol, $packet, $inbound);
+		}
 	}
 
 	private function getClientCodecs(int $protocol, ?MinecraftVersionNetwork $mc) : CodecBuilder{

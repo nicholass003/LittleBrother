@@ -40,6 +40,8 @@ use Nicholass003\LittleBrother\Protocol\OlderClientSpawn;
 use Nicholass003\LittleBrother\Protocol\OlderClientTransactions;
 use Nicholass003\LittleBrother\Protocol\ProtocolStorage;
 use Nicholass003\LittleBrother\Protocol\SessionPreparer;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionListener;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
@@ -119,13 +121,14 @@ class LittleBrother extends PluginBase{
 		$this->translator = new PacketTranslator($this);
 
 		$this->protocolStorage = new ProtocolStorage();
-		$this->packetBatchTranslator = new PacketBatchTranslator($this->translator);
+		$this->packetBatchTranslator = new PacketBatchTranslator($this->translator, new TransitionTranslator($this->translator, $this->itemTableManager));
 		$this->sessionPreparer = new SessionPreparer($this->protocolStorage, $this->packetBatchTranslator);
 
 		$this->getServer()->getPluginManager()->registerEvents(new EventListener($this), $this);
 		$this->getServer()->getPluginManager()->registerEvents(new OlderClientActions($this->protocolStorage), $this);
 		$this->getServer()->getPluginManager()->registerEvents(new OlderClientSpawn($this->protocolStorage, $this->getScheduler()), $this);
 		$this->getServer()->getPluginManager()->registerEvents(new OlderClientTransactions($this->protocolStorage, $this->getServer()->getCraftingManager()), $this);
+		$this->getServer()->getPluginManager()->registerEvents(new TransitionListener($this->protocolStorage, $this->getScheduler(), $this->getServer()->getCraftingManager()), $this);
 
 		(new Metrics($this, 30103));
 

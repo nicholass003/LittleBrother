@@ -25,13 +25,17 @@ declare(strict_types=1);
 namespace Nicholass003\LittleBrother\Protocol\Translator;
 
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
+use Nicholass003\LittleBrother\Protocol\Encryption\TranslatingContext;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionContext;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
 use pocketmine\network\mcpe\compression\Compressor;
 use pocketmine\network\mcpe\compression\ZlibCompressor;
+use pocketmine\network\mcpe\encryption\EncryptionContext;
 use pocketmine\network\mcpe\protocol\DataPacket;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
 use pocketmine\network\mcpe\protocol\serializer\PacketBatch;
@@ -51,8 +55,15 @@ class PacketBatchTranslator{
 
 	public function __construct(
 		private PacketTranslator $translator,
+		private TransitionTranslator $transitionTranslator
 	){
 		$this->compressor = ZlibCompressor::getInstance();
+	}
+
+	public function createContext(int $protocol, ?MinecraftVersionNetwork $mc) : EncryptionContext{
+		return $protocol < ProtocolVersion::CURRENT_PACKETS ?
+			new TransitionContext($this->transitionTranslator, $protocol) :
+			new TranslatingContext($this, $protocol, $mc);
 	}
 
 	/**

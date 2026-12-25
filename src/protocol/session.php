@@ -24,7 +24,9 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Protocol;
 
+use Nicholass003\Axiom\Packet\Transition\LoginPacket;
 use Nicholass003\LittleBrother\Protocol\Encryption\EncryptionInjector;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Protocol\Translator\ZlibHeader;
 use pmmp\encoding\BE;
@@ -81,11 +83,25 @@ final class SessionPreparer{
 		}
 	}
 
+	private function readTransitionLogin(string $payload) : ?int{
+		foreach([ProtocolVersion::BE_1_0_7, ProtocolVersion::BE_0_15_10] as $format){
+			$login = TransitionTranslator::decode($format, $payload, [LoginPacket::ID])[0] ?? null;
+			if($login instanceof LoginPacket && $login->protocol < ProtocolVersion::EVERYTHING_BATCHED && in_array($login->protocol, ProtocolVersion::SUPPORTED_PROTOCOLS, true)){
+				return $login->protocol;
+			}
+		}
+		return null;
+	}
+
 	private function readFirstLogin(string $payload) : ?int{
 		if($payload === "" || str_starts_with($payload, self::NETWORK_SETTINGS_REQUEST)){
 			return null;
 		}
 		try{
+			$transitionProtocol = $this->readTransitionLogin($payload);
+			if($transitionProtocol !== null){
+				return $transitionProtocol;
+			}
 			$deflated = ZlibHeader::isPresent($payload) ? ZlibHeader::remove($payload) : $payload;
 			foreach(PacketBatch::decodeRaw(new ByteBufferReader(ZlibCompressor::getInstance()->decompress($deflated))) as $buffer){
 				$reader = new ByteBufferReader($buffer);

@@ -26,6 +26,7 @@ namespace Nicholass003\LittleBrother\Protocol\Encryption;
 
 use Nicholass003\Axiom\Version\MinecraftVersionNetwork;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
+use Nicholass003\LittleBrother\Protocol\Transition\TransitionContext;
 use Nicholass003\LittleBrother\Protocol\Translator\PacketBatchTranslator;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\network\mcpe\encryption\EncryptionContext;
@@ -120,16 +121,21 @@ class EncryptionInjector{
 
 	public static function isHooked(NetworkSession $session) : bool{
 		$cipher = (new \ReflectionProperty(NetworkSession::class, "cipher"))->getValue($session);
-		return $cipher instanceof InterceptEncryptionContext || $cipher instanceof TranslatingContext;
+		return $cipher instanceof InterceptEncryptionContext || self::isTranslatorOnly($cipher);
 	}
 
-	public static function injectTranslatorOnly(NetworkSession $session, PacketBatchTranslator $translator, int $protocol, ?MinecraftVersionNetwork $mc) : void{
-		$cipherProp = new \ReflectionProperty(NetworkSession::class, "cipher");
-		if($cipherProp->getValue($session) !== null){
-			return;
-		}
+	private static function isTranslatorOnly(?EncryptionContext $cipher) : bool{
+		return $cipher instanceof TranslatingContext || $cipher instanceof TransitionContext;
+	}
 
-		$cipherProp->setValue($session, new TranslatingContext($translator, $protocol, $mc));
+	public static function injectTranslatorOnly(NetworkSession $session, PacketBatchTranslator $translator, int $protocol, ?MinecraftVersionNetwork $mc) : EncryptionContext{
+		$cipherProp = new \ReflectionProperty(NetworkSession::class, "cipher");
+		$cipher = $cipherProp->getValue($session);
+		if(!$cipher instanceof EncryptionContext){
+			$cipher = $translator->createContext($protocol, $mc);
+			$cipherProp->setValue($session, $cipher);
+		}
+		return $cipher;
 	}
 
 	public static function inject(NetworkSession $session, PacketBatchTranslator $translator, int $protocol, ?MinecraftVersionNetwork $mc) : void{
@@ -141,7 +147,7 @@ class EncryptionInjector{
 			return;
 		}
 
-		if($cipher instanceof InterceptEncryptionContext || $cipher instanceof TranslatingContext){
+		if($cipher instanceof InterceptEncryptionContext || self::isTranslatorOnly($cipher)){
 			Debugger::log("EncryptionInjector - Cipher already hooked, skipping");
 			return;
 		}

@@ -34,6 +34,7 @@ use pocketmine\lang\Translatable;
 use pocketmine\network\mcpe\auth\ProcessLegacyLoginTask;
 use pocketmine\network\mcpe\auth\ProcessOpenIdLoginTask;
 use pocketmine\network\mcpe\auth\ProcessSelfSignedLoginTask;
+use pocketmine\network\mcpe\encryption\EncryptionContext;
 use pocketmine\network\mcpe\JwtException;
 use pocketmine\network\mcpe\JwtUtils;
 use pocketmine\network\mcpe\NetworkSession;
@@ -377,13 +378,21 @@ final class LoginProcessor{
 		$authMethod = (new \ReflectionObject($session))->getMethod("setAuthenticationStatus");
 		$authMethod->setAccessible(true);
 
-		$authMethod->invoke(
-			$session,
-			$authenticated,
-			$authRequired,
-			$error,
-			$clientPublicKey
-		);
+		$isEncryptionEnabled = EncryptionContext::$ENABLED;
+		if((LittleBrother::getInstance()->getProtocolStorage()->getProtocol($session) ?? ProtocolVersion::CURRENT_PACKETS) < ProtocolVersion::CURRENT_PACKETS){
+			EncryptionContext::$ENABLED = false; //the handshake of these clients is a different one
+		}
+		try{
+			$authMethod->invoke(
+				$session,
+				$authenticated,
+				$authRequired,
+				$error,
+				$clientPublicKey
+			);
+		}finally{
+			EncryptionContext::$ENABLED = $isEncryptionEnabled;
+		}
 
 		if($result->minecraftVersion !== null){
 			$plugin = LittleBrother::getInstance();
