@@ -47,6 +47,8 @@ use function assert;
 class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 
 	private const WILDCARD_META = 32767;
+	private const CRAFTING_TABLE = "crafting_table";
+	private const FURNACE = "furnace";
 
 	public function translate(int $protocol, Packet $packet, bool $inbound) : void{
 		assert($packet instanceof CraftingDataPacket);
@@ -54,7 +56,7 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 		$recipes = [];
 		$table = $this->itemTables->get($protocol);
 		foreach($packet->recipesWithTypeIds as $recipe){
-			if($table !== null && !$this->isKnown($recipe, $table)){
+			if(($table !== null && !$this->isKnown($recipe, $table)) || ($protocol < ProtocolVersion::RECIPE_BLOCKS && !$this->isWithoutBlock($recipe))){
 				continue;
 			}
 			foreach($table !== null && $protocol < ProtocolVersion::ITEM_DESCRIPTORS ? RecipeVariants::expand($recipe, $table) : [$recipe] as $variant){
@@ -151,6 +153,14 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 			return $ingredient;
 		}
 		return new RecipeIngredient(new IntIdMetaItemDescriptor(...$table->translateIngredient($serverId, $descriptor->meta)), $ingredient->count);
+	}
+
+	private function isWithoutBlock(RecipeWithTypeId $recipe) : bool{
+		return match(true){
+			$recipe instanceof ShapelessRecipe, $recipe instanceof ShapedRecipe => $recipe->blockName === self::CRAFTING_TABLE,
+			$recipe instanceof FurnaceRecipe => $recipe->blockName === self::FURNACE,
+			default => true
+		};
 	}
 
 	private function isKnown(RecipeWithTypeId $recipe, ItemTable $table) : bool{

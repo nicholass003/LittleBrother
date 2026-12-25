@@ -32,6 +32,7 @@ use pocketmine\inventory\CreativeInventory;
 use pocketmine\network\mcpe\convert\TypeConverter;
 use pocketmine\utils\Filesystem;
 use pocketmine\world\format\io\GlobalItemDataHandlers;
+use function array_filter;
 use function array_map;
 use function array_values;
 use function in_array;
@@ -73,7 +74,9 @@ final class ItemTableManager{
 		return new ItemTable(
 			array_map(static fn(array $entry) : bool => (bool) ($entry["component_based"] ?? false), $items),
 			array_values(TypeConverter::getInstance()->getItemTypeDictionary()->getEntries()),
-			GlobalItemDataHandlers::getUpgrader()->getIdMetaUpgrader()
+			GlobalItemDataHandlers::getUpgrader()->getIdMetaUpgrader(),
+			$protocol < ProtocolVersion::SERVER_ITEM_IDS ? array_map(static fn(array $entry) : int => $entry["runtime_id"], $items) : [],
+			array_filter(array_map(static fn(array $entry) : ?array => $entry["metas"] ?? null, $items))
 		);
 	}
 

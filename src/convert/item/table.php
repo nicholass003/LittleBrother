@@ -31,6 +31,7 @@ use pocketmine\network\mcpe\protocol\types\ItemTypeEntry as ServerItemTypeEntry;
 use function array_flip;
 use function array_key_exists;
 use function array_keys;
+use function in_array;
 use function max;
 use function mb_strtolower;
 use function str_starts_with;
@@ -60,21 +61,31 @@ final class ItemTable{
 	/** @var list<ServerItemTypeEntry> */
 	private array $customEntries = [];
 
+	/** @var array<int, int> */
+	private array $fixedIds = [];
+
+	/** @var array<int, int> */
+	private array $idsByFixedId = [];
+
 	/**
 	 * @param array<string, bool>       $clientItems
 	 * @param list<ServerItemTypeEntry> $serverEntries
+	 * @param array<string, int>        $fixedClientIds
+	 * @param array<string, list<int>>  $knownMetas
 	 */
 	public function __construct(
 		private array $clientItems,
 		array $serverEntries,
-		ItemIdMetaUpgrader $upgrader
+		ItemIdMetaUpgrader $upgrader,
+		array $fixedClientIds = [],
+		private array $knownMetas = []
 	){
 		$nextId = 0;
 		foreach($serverEntries as $entry){
 			$this->serverIds[$entry->getStringId()] = $entry->getNumericId();
 			$this->serverEntries[$entry->getNumericId()] = $entry;
 			$nextId = max($nextId, $entry->getNumericId());
-			if(!str_starts_with($entry->getStringId(), self::VANILLA_PREFIX)){
+			if($fixedClientIds === [] && !str_starts_with($entry->getStringId(), self::VANILLA_PREFIX)){
 				$this->customEntries[] = $entry;
 			}
 		}
@@ -100,9 +111,14 @@ final class ItemTable{
 		$this->buildVariants($upgrader);
 
 		foreach($this->serverIds as $name => $id){
-			if(!isset($usedIds[$id]) && !isset($this->serverToClient[$id]) && str_starts_with($name, self::VANILLA_PREFIX)){
+			if(!isset($usedIds[$id]) && !isset($this->serverToClient[$id]) && ($fixedClientIds !== [] || str_starts_with($name, self::VANILLA_PREFIX))){
 				$this->serverToClient[$id] = null;
 			}
+		}
+
+		foreach($fixedClientIds as $name => $fixedId){
+			$this->fixedIds[$this->ids[$name]] = $fixedId;
+			$this->idsByFixedId[$fixedId] = $this->ids[$name];
 		}
 	}
 
@@ -115,7 +131,7 @@ final class ItemTable{
 					continue;
 				}
 				$this->clientToServer[$clientId][$meta] = $serverId;
-				if(!isset($this->clientItems[$serverName])){
+				if(!isset($this->clientItems[$serverName]) && in_array($meta, $this->knownMetas[$name] ?? [$meta], true)){
 					$this->serverToClient[$serverId] ??= [$clientId, $meta];
 				}
 			}
@@ -136,7 +152,7 @@ final class ItemTable{
 	public function getTableEntries() : array{
 		$entries = [];
 		foreach($this->ids as $name => $id){
-			$entries[] = new ItemTableEntry($name, $id, $this->clientItems[$name]);
+			$entries[] = new ItemTableEntry($name, $this->fixedIds[$id] ?? $id, $this->clientItems[$name]);
 		}
 		foreach($this->customEntries as $entry){
 			$entries[] = new ItemTableEntry($entry->getStringId(), $entry->getNumericId(), $entry->isComponentBased());
@@ -179,14 +195,15 @@ final class ItemTable{
 
 	/** @return array{int, int} */
 	public function serverToClient(int $serverId, int $meta) : array{
-		if($this->isKnown($serverId)){
-			return $this->serverToClient[$serverId] ?? [$serverId, $meta];
-		}
-		return [$this->ids[self::PLACEHOLDER] ?? 0, 0];
+		[$id, $meta] = $this->isKnown($serverId) ?
+			$this->serverToClient[$serverId] ?? [$serverId, $meta] :
+			[$this->ids[self::PLACEHOLDER] ?? 0, 0];
+		return [$this->fixedIds[$id] ?? $id, $meta];
 	}
 
 	/** @return array{int, int} */
 	public function clientToServer(int $clientId, int $meta) : array{
+		$clientId = $this->idsByFixedId[$clientId] ?? $clientId;
 		$serverId = $this->clientToServer[$clientId][$meta] ?? null;
 		if($serverId !== null){
 			return [$serverId, 0];
@@ -210,7 +227,7 @@ final class ItemTable{
 
 	/** @return array{int, int} */
 	public function translateIngredient(int $serverId, int $meta) : array{
-		$variant = $this->serverToClient[$serverId] ?? null;
-		return $variant ?? [$serverId, $meta];
+		[$id, $meta] = $this->serverToClient[$serverId] ?? [$serverId, $meta];
+		return [$this->fixedIds[$id] ?? $id, $meta];
 	}
 }
