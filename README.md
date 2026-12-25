@@ -1,6 +1,11 @@
 <div align="center">
 
-# 🧩 LittleBrother
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="LittleBrother" height="110">
+  </picture>
+</h1>
 
 ### Bedrock Multi-Version Compatibility Layer for PocketMine-MP
 
