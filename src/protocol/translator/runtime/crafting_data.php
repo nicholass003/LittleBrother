@@ -43,10 +43,13 @@ use function array_map;
 use function array_merge;
 use function array_values;
 use function assert;
+use function count;
+use function pack;
 
 class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 
 	private const WILDCARD_META = 32767;
+	private const OLD_WILDCARD_META = -1;
 	private const CRAFTING_TABLE = "crafting_table";
 	private const FURNACE = "furnace";
 
@@ -60,22 +63,24 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 				continue;
 			}
 			foreach($table !== null && $protocol < ProtocolVersion::ITEM_DESCRIPTORS ? RecipeVariants::expand($recipe, $table) : [$recipe] as $variant){
-				$recipes[] = $this->translateRecipe($variant, $protocol, $inbound);
+				//the server has the same UUID for all recipes, old clients know a recipe by it
+				$uuid = $protocol < ProtocolVersion::RECIPE_WITHOUT_UUID ? pack("x12N", count($recipes) + 1) : null;
+				$recipes[] = $this->translateRecipe($variant, $protocol, $inbound, $uuid);
 			}
 		}
 		$packet->recipesWithTypeIds = $recipes;
 	}
 
-	private function translateRecipe(RecipeWithTypeId $recipe, int $protocol, bool $inbound) : RecipeWithTypeId{
+	private function translateRecipe(RecipeWithTypeId $recipe, int $protocol, bool $inbound, ?string $uuid) : RecipeWithTypeId{
 		$table = $this->itemTables->get($protocol);
-		$translate = fn(RecipeIngredient $ingredient) : RecipeIngredient => $this->translateIngredient($ingredient, $table);
+		$translate = fn(RecipeIngredient $ingredient) : RecipeIngredient => $this->translateIngredient($ingredient, $table, $protocol);
 		return match(true){
 			$recipe instanceof ShapelessRecipe => new ShapelessRecipe(
 				$recipe->typeId,
 				$recipe->recipeId,
 				array_map($translate, $recipe->inputs),
 				$this->translateStacks($recipe->outputs, $protocol, $inbound),
-				$recipe->uuid,
+				$uuid ?? $recipe->uuid,
 				$recipe->blockName,
 				$recipe->priority,
 				$recipe->unlockingRequirement,
@@ -86,7 +91,7 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 				$recipe->recipeId,
 				array_map(static fn(array $row) : array => array_map($translate, $row), $recipe->input),
 				$this->translateStacks($recipe->output, $protocol, $inbound),
-				$recipe->uuid,
+				$uuid ?? $recipe->uuid,
 				$recipe->blockName,
 				$recipe->priority,
 				$recipe->symmetric,
@@ -143,16 +148,18 @@ class CraftingDataTranslationHandler extends RuntimeIdTranslationHandler{
 		return $result;
 	}
 
-	private function translateIngredient(RecipeIngredient $ingredient, ?ItemTable $table) : RecipeIngredient{
+	private function translateIngredient(RecipeIngredient $ingredient, ?ItemTable $table, int $protocol) : RecipeIngredient{
 		$descriptor = $ingredient->descriptor;
-		if($table === null || !$descriptor instanceof StringIdMetaItemDescriptor){
-			return $ingredient;
+		if($table !== null && $descriptor instanceof StringIdMetaItemDescriptor){
+			$serverId = $table->getServerId($descriptor->id);
+			if($serverId !== null){
+				$descriptor = new IntIdMetaItemDescriptor(...$table->translateIngredient($serverId, $descriptor->meta));
+			}
 		}
-		$serverId = $table->getServerId($descriptor->id);
-		if($serverId === null){
-			return $ingredient;
+		if($protocol < ProtocolVersion::POSITIVE_WILDCARD_META && $descriptor instanceof IntIdMetaItemDescriptor && $descriptor->meta === self::WILDCARD_META){
+			$descriptor = new IntIdMetaItemDescriptor($descriptor->id, self::OLD_WILDCARD_META);
 		}
-		return new RecipeIngredient(new IntIdMetaItemDescriptor(...$table->translateIngredient($serverId, $descriptor->meta)), $ingredient->count);
+		return $descriptor === $ingredient->descriptor ? $ingredient : new RecipeIngredient($descriptor, $ingredient->count);
 	}
 
 	private function isWithoutBlock(RecipeWithTypeId $recipe) : bool{
