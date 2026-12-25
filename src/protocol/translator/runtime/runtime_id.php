@@ -59,6 +59,14 @@ abstract class RuntimeIdTranslationHandler implements RuntimePacketHandler{
 		return $inbound ? $this->blockMapper->clientToServer($protocol, $blockRuntimeId) : $this->blockMapper->serverToClient($protocol, $blockRuntimeId);
 	}
 
+	protected function translateBlockData(int $blockRuntimeId, int $protocol) : int{
+		if($protocol >= ProtocolVersion::BLOCK_RUNTIME_IDS){
+			return $this->blockMapper->serverToClient($protocol, $blockRuntimeId);
+		}
+		[$id, $meta] = $this->blockMapper->serverToLegacy($protocol, $blockRuntimeId);
+		return $id | ($meta << 8);
+	}
+
 	protected function translateItemStack(ItemStack $stack, int $protocol, bool $inbound) : ItemStack{
 		$table = $this->itemTables->get($protocol);
 		$serverId = $inbound && $table !== null ? $table->clientToServer($stack->id, $stack->meta)[0] : $stack->id;

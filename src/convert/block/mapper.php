@@ -24,18 +24,24 @@ declare(strict_types=1);
 
 namespace Nicholass003\LittleBrother\Convert\Block;
 
+use Nicholass003\LittleBrother\Convert\BedrockData;
 use Nicholass003\LittleBrother\Convert\BedrockDataManager;
 use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use Nicholass003\LittleBrother\Utils\Debugger;
 use pocketmine\network\mcpe\protocol\ProtocolInfo;
+use pocketmine\network\mcpe\protocol\serializer\NetworkNbtSerializer;
 use pocketmine\promise\Promise;
 use pocketmine\promise\PromiseResolver;
 use pocketmine\scheduler\AsyncPool;
+use pocketmine\utils\Filesystem;
 use pocketmine\VersionInfo;
 use function array_filter;
 use function array_key_first;
 use function count;
 use function in_array;
+use function is_array;
+use function json_decode;
+use const JSON_THROW_ON_ERROR;
 
 final class RuntimeBlockMapper{
 
@@ -44,6 +50,9 @@ final class RuntimeBlockMapper{
 
 	/** @var array<int, PromiseResolver<null>> */
 	private array $loading = [];
+
+	/** @var array<int, list<array{int, int}>> */
+	private array $legacyIds = [];
 
 	private string $serverVersion;
 
@@ -170,6 +179,31 @@ final class RuntimeBlockMapper{
 			Debugger::log("RuntimeBlockMapper: clientToServer id=$runtimeId not found for protocol=$protocol, fallback=$tables->clientFallbackId");
 		}
 		return $tables->clientFallbackId;
+	}
+
+	/** @return array{int, int} */
+	public function serverToLegacy(int $protocol, int $runtimeId) : array{
+		return $this->getLegacyIds($protocol)[$this->serverToClient($protocol, $runtimeId)] ?? [0, 0];
+	}
+
+	/** @return list<array{int, int}> */
+	public function getLegacyIds(int $protocol) : array{
+		$protocol = $this->normalizeProtocol($protocol);
+		return $this->legacyIds[$protocol] ??= $this->loadLegacyIds($this->dataManager->get($protocol));
+	}
+
+	/** @return list<array{int, int}> */
+	private function loadLegacyIds(BedrockData $data) : array{
+		$ids = json_decode(Filesystem::fileGetContents($data->blockIdMap()), true, flags: JSON_THROW_ON_ERROR);
+		$metas = json_decode(Filesystem::fileGetContents($data->blockStateMetaMap()), true, flags: JSON_THROW_ON_ERROR);
+		if(!is_array($ids) || !is_array($metas)){
+			throw new \RuntimeException("Invalid block ids of protocol $data->protocol");
+		}
+		$result = [];
+		foreach((new NetworkNbtSerializer())->readMultiple(Filesystem::fileGetContents($data->canonicalBlockStates())) as $i => $root){
+			$result[] = [$ids[$root->mustGetCompoundTag()->getString("name")] ?? 0, $metas[$i]];
+		}
+		return $result;
 	}
 
 	/**

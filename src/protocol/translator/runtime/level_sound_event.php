@@ -27,6 +27,7 @@ namespace Nicholass003\LittleBrother\Protocol\Translator\Runtime;
 use Nicholass003\Axiom\Enum\LevelSoundType;
 use Nicholass003\Axiom\Packet\LevelSoundEventPacket;
 use Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\Protocol\ProtocolVersion;
 use function assert;
 
 final class LevelSoundEventPacketHandler extends RuntimeIdTranslationHandler{
@@ -47,8 +48,14 @@ final class LevelSoundEventPacketHandler extends RuntimeIdTranslationHandler{
 			LevelSoundType::PLACE,
 			LevelSoundType::STEP,
 			LevelSoundType::LAND,
-			LevelSoundType::ITEM_USE_ON => $this->translateBlockId($extraData, $protocol, $inbound),
+			LevelSoundType::ITEM_USE_ON => $this->translateBlock($extraData, $protocol),
 			default => $extraData,
 		};
+	}
+
+	private function translateBlock(int $blockRuntimeId, int $protocol) : int{
+		return $protocol < ProtocolVersion::BLOCK_RUNTIME_IDS ?
+			$this->blockMapper->serverToLegacy($protocol, $blockRuntimeId)[0] :
+			$this->blockMapper->serverToClient($protocol, $blockRuntimeId);
 	}
 }

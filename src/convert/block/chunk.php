@@ -31,14 +31,27 @@ use pmmp\encoding\Byte;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
+use pocketmine\block\Block;
+use pocketmine\errorhandler\ErrorToExceptionHandler;
+use pocketmine\network\mcpe\convert\TypeConverter;
 use pocketmine\network\mcpe\serializer\ChunkSerializer;
 use pocketmine\world\format\PalettedBlockArray;
+use function chr;
+use function dechex;
+use function intdiv;
+use function pack;
+use function str_repeat;
+use function substr;
+use function unpack;
 use const PHP_INT_MAX;
 
 final class ChunkTranslator{
 
 	private const COPY_PREVIOUS_BIOMES = 127;
 	private const FLAT_BIOMES_SIZE = 256;
+	private const SUB_CHUNK_VERSION_IDS = 0;
+	private const SUB_CHUNK_VERSION_ONE_STORAGE = 1;
+	private const BLOCKS_PER_SUB_CHUNK = 4096;
 
 	private int $mappedCount = 0;
 	private int $fallbackCount = 0;
@@ -92,12 +105,18 @@ final class ChunkTranslator{
 	}
 
 	private function translateTiles(ByteBufferReader $reader, ByteBufferWriter $writer, int $clientProtocol) : void{
+		if($clientProtocol < ProtocolVersion::CHUNK_WITHOUT_HEIGHT_MAP){
+			$writer->writeByteArray($reader->readByteArray(FlatChunkConverter::HEIGHT_MAP_SIZE));
+		}
 		if($clientProtocol < ProtocolVersion::NEGATIVE_CHUNK_HEIGHT){
 			$writer->writeByteArray($reader->readByteArray(self::FLAT_BIOMES_SIZE));
 		}
 		$borderBlocks = Byte::readUnsigned($reader);
 		Byte::writeUnsigned($writer, $borderBlocks);
 		$writer->writeByteArray($reader->readByteArray($borderBlocks));
+		if($clientProtocol < ProtocolVersion::CHUNK_WITHOUT_EXTRA_DATA){
+			VarInt::writeSignedInt($writer, 0);
+		}
 		$writer->writeByteArray(SignTextTranslator::serverToClient($reader->readByteArray($reader->getUnreadLength())));
 	}
 
@@ -138,6 +157,9 @@ final class ChunkTranslator{
 		}
 
 		$version = Byte::readUnsigned($reader);
+		if($clientProtocol < ProtocolVersion::MULTIPLE_BLOCK_STORAGES){
+			return $this->translateToOneStorage($reader, $writer, $clientProtocol);
+		}
 		Byte::writeUnsigned($writer, $version);
 
 		if($version === 9){
@@ -155,6 +177,61 @@ final class ChunkTranslator{
 		}
 
 		return true;
+	}
+
+	private function translateToOneStorage(ByteBufferReader $reader, ByteBufferWriter $writer, int $clientProtocol) : bool{
+		$storageCount = Byte::readUnsigned($reader);
+		$storage = new ByteBufferWriter();
+		for($i = 0; $i < $storageCount; $i++){
+			if(!$this->translateBlockStorage($reader, $i === 0 ? $storage : new ByteBufferWriter(), $clientProtocol)){
+				return false;
+			}
+		}
+		if($storageCount === 0){
+			Byte::writeUnsigned($storage, (1 << 1) | 1);
+			$storage->writeByteArray(str_repeat("\x00", PalettedBlockArray::getExpectedWordArraySize(1)));
+			VarInt::writeSignedInt($storage, 1);
+			VarInt::writeSignedInt($storage, $this->mapId($clientProtocol, TypeConverter::getInstance()->getBlockTranslator()->internalIdToNetworkId(Block::EMPTY_STATE_ID)));
+		}
+		if($clientProtocol >= ProtocolVersion::BLOCK_RUNTIME_IDS){
+			Byte::writeUnsigned($writer, self::SUB_CHUNK_VERSION_ONE_STORAGE);
+			$writer->writeByteArray($storage->getData());
+		}else{
+			Byte::writeUnsigned($writer, self::SUB_CHUNK_VERSION_IDS);
+			$writer->writeByteArray(self::createIdsAndMetas(new ByteBufferReader($storage->getData()), $this->blockMapper->getLegacyIds($clientProtocol)));
+		}
+		return true;
+	}
+
+	/** @param list<array{int, int}> $legacyIds */
+	private static function createIdsAndMetas(ByteBufferReader $storage, array $legacyIds) : string{
+		$bitsPerBlock = Byte::readUnsigned($storage) >> 1;
+		$words = $storage->readByteArray(PalettedBlockArray::getExpectedWordArraySize($bitsPerBlock));
+		$paletteSize = VarInt::readSignedInt($storage);
+		$idBytes = [];
+		$metaDigits = [];
+		for($i = 0; $i < $paletteSize; $i++){
+			[$id, $meta] = $legacyIds[VarInt::readSignedInt($storage)];
+			$idBytes[] = chr($id);
+			$metaDigits[] = dechex($meta);
+		}
+		if($paletteSize === 1){
+			$ids = str_repeat($idBytes[0], self::BLOCKS_PER_SUB_CHUNK);
+			$metas = str_repeat($metaDigits[0], self::BLOCKS_PER_SUB_CHUNK);
+		}else{
+			$ids = $metas = "";
+			$bitsPerWord = intdiv(32, $bitsPerBlock) * $bitsPerBlock;
+			$mask = (1 << $bitsPerBlock) - 1;
+			/** @var int $word */
+			foreach(ErrorToExceptionHandler::trapAndRemoveFalse(static fn() => unpack("V*", $words)) as $word){
+				for($shift = 0; $shift < $bitsPerWord; $shift += $bitsPerBlock){
+					$index = ($word >> $shift) & $mask;
+					$ids .= $idBytes[$index];
+					$metas .= $metaDigits[$index];
+				}
+			}
+		}
+		return substr($ids, 0, self::BLOCKS_PER_SUB_CHUNK) . pack("h*", substr($metas, 0, self::BLOCKS_PER_SUB_CHUNK));
 	}
 
 	private function translateBlockStorage(ByteBufferReader $reader,  ByteBufferWriter $writer,int $clientProtocol) : bool{

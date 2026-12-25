@@ -30,14 +30,20 @@ use pmmp\encoding\Byte;
 use pmmp\encoding\ByteBufferReader;
 use pmmp\encoding\ByteBufferWriter;
 use pmmp\encoding\VarInt;
+use pocketmine\block\Block;
+use pocketmine\network\mcpe\convert\TypeConverter;
 use pocketmine\network\mcpe\serializer\ChunkSerializer;
 use pocketmine\world\format\PalettedBlockArray;
 use function chr;
+use function count;
 use function max;
 use function min;
+use function pack;
 use function str_repeat;
 
 final class FlatChunkConverter{
+
+	public const HEIGHT_MAP_SIZE = 512;
 
 	private const MIN_SUB_CHUNK = 0;
 	private const MAX_SUB_CHUNK = 15;
@@ -57,21 +63,26 @@ final class FlatChunkConverter{
 		[$min, $max] = ChunkSerializer::getDimensionChunkBounds($dimensionId);
 
 		$count = 0;
+		$blocks = [];
 		for($i = 0; $i < $subChunkCount; $i++){
 			$isVisible = $min + $i >= self::MIN_SUB_CHUNK && $min + $i <= self::MAX_SUB_CHUNK;
-			$this->convertStorages($reader, $isVisible ? $writer : new ByteBufferWriter(), $protocol);
+			$subChunk = $this->convertStorages($reader, $isVisible ? $writer : new ByteBufferWriter(), $protocol);
 			if($isVisible){
+				$blocks[] = $subChunk;
 				$count++;
 			}
 		}
 
+		if($protocol < ProtocolVersion::CHUNK_WITHOUT_HEIGHT_MAP){
+			$writer->writeByteArray(self::createHeightMap($blocks));
+		}
 		$writer->writeByteArray($this->readBiomes($reader, $protocol, $min, $max));
 		$writer->writeByteArray($reader->readByteArray($reader->getUnreadLength())); //border blocks and tiles
 
 		return [$writer->getData(), $count];
 	}
 
-	private function convertStorages(ByteBufferReader $reader, ByteBufferWriter $writer, int $protocol) : void{
+	private function convertStorages(ByteBufferReader $reader, ByteBufferWriter $writer, int $protocol) : ?PalettedBlockArray{
 		$version = Byte::readUnsigned($reader);
 		if($version !== self::SUB_CHUNK_VERSION && $version !== self::SUB_CHUNK_VERSION_WITH_INDEX){
 			throw new \UnexpectedValueException("Unexpected subchunk version $version");
@@ -82,15 +93,18 @@ final class FlatChunkConverter{
 		}
 		Byte::writeUnsigned($writer, self::SUB_CHUNK_VERSION);
 		Byte::writeUnsigned($writer, $storageCount);
+		$blocks = null;
 		for($i = 0; $i < $storageCount; $i++){
 			$flags = Byte::readUnsigned($reader);
 			$bitsPerBlock = $flags >> 1;
 			if($bitsPerBlock !== 0){
 				Byte::writeUnsigned($writer, $flags);
-				$writer->writeByteArray($reader->readByteArray(PalettedBlockArray::getExpectedWordArraySize($bitsPerBlock)));
+				$words = $reader->readByteArray(PalettedBlockArray::getExpectedWordArraySize($bitsPerBlock));
+				$writer->writeByteArray($words);
 				$paletteSize = VarInt::readSignedInt($reader);
 				VarInt::writeSignedInt($writer, $paletteSize);
 			}else{
+				$words = "";
 				$paletteSize = 1;
 				if($protocol >= ProtocolVersion::SINGLE_VALUE_PALETTE){
 					Byte::writeUnsigned($writer, $flags);
@@ -100,10 +114,43 @@ final class FlatChunkConverter{
 					VarInt::writeSignedInt($writer, $paletteSize);
 				}
 			}
+			$palette = [];
 			while($paletteSize-- > 0){
-				VarInt::writeSignedInt($writer, VarInt::readSignedInt($reader));
+				VarInt::writeSignedInt($writer, $palette[] = VarInt::readSignedInt($reader));
+			}
+			if($protocol < ProtocolVersion::CHUNK_WITHOUT_HEIGHT_MAP){
+				$blocks ??= PalettedBlockArray::fromData($bitsPerBlock, $words, $palette);
 			}
 		}
+		return $blocks;
+	}
+
+	/** @param list<PalettedBlockArray|null> $subChunks */
+	private static function createHeightMap(array $subChunks) : string{
+		$air = TypeConverter::getInstance()->getBlockTranslator()->internalIdToNetworkId(Block::EMPTY_STATE_ID);
+		$heights = [];
+		for($z = 0; $z < 16; $z++){
+			for($x = 0; $x < 16; $x++){
+				$heights[] = self::getHeight($subChunks, $x, $z, $air);
+			}
+		}
+		return pack("v*", ...$heights);
+	}
+
+	/** @param list<PalettedBlockArray|null> $subChunks */
+	private static function getHeight(array $subChunks, int $x, int $z, int $air) : int{
+		for($i = count($subChunks) - 1; $i >= 0; $i--){
+			$blocks = $subChunks[$i];
+			if($blocks === null || $blocks->getPalette() === [$air]){
+				continue;
+			}
+			for($y = 15; $y >= 0; $y--){
+				if($blocks->get($x, $y, $z) !== $air){
+					return ($i << 4) + $y + 1;
+				}
+			}
+		}
+		return 0;
 	}
 
 	private function readBiomes(ByteBufferReader $reader, int $protocol, int $min, int $max) : string{

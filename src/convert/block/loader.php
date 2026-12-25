@@ -33,7 +33,6 @@ use pocketmine\world\format\io\GlobalBlockStateHandlers;
 use function array_fill;
 use function array_filter;
 use function array_intersect_key;
-use function array_map;
 use function array_replace;
 use function count;
 use function hash;
@@ -43,7 +42,7 @@ use const ARRAY_FILTER_USE_BOTH;
 final class BlockTableLoader{
 
 	//increase when build() gives a different result, so cached tables are rebuilt
-	private const TABLE_VERSION = 3;
+	private const TABLE_VERSION = 4;
 
 	private function __construct(){}
 
@@ -73,10 +72,16 @@ final class BlockTableLoader{
 	 * @param list<BlockStateData> $palette
 	 */
 	private static function createDictionary(array $palette) : BlockStateDictionary{
-		return new BlockStateDictionary(array_map(
-			static fn(BlockStateData $state) => new BlockStateDictionaryEntry($state->getName(), $state->getStates(), 0),
-			$palette
-		));
+		$entries = [];
+		$known = [];
+		foreach($palette as $id => $state){
+			$key = $state->getName() . BlockStateDictionaryEntry::encodeStateProperties($state->getStates());
+			if(!isset($known[$key])){ //older palettes have unused metas with the state of meta 0
+				$known[$key] = true;
+				$entries[$id] = new BlockStateDictionaryEntry($state->getName(), $state->getStates(), 0);
+			}
+		}
+		return new BlockStateDictionary($entries);
 	}
 
 	/**
