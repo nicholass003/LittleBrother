@@ -2,7 +2,6 @@
 /vendor/
 
 # Ignore Composer dependencies
-/composer.lock
 .text
 extract.php
 
