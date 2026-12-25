@@ -10,6 +10,7 @@ Each release includes a detailed list of changes introduced in that version.
 
 | Version                        | Status | Released      | Description                                                                                     |
 | ------------------------------ | ------ | ------------- | ----------------------------------------------------------------------------------------------- |
+| [v2.5.0-ALPHA](2.5.0-ALPHA.md) | Alpha  | 25 December 2026 | Clients from 0.15.0 to 1.27.0, sign in with a Microsoft code, and a security fix for logins. |
 | [v2.4.1-ALPHA](2.4.1-ALPHA.md) | Alpha  | 12 December 2026 | Fixes clients older than the server failing to join a v2259 server. |
 | [v2.4.0-ALPHA](2.4.0-ALPHA.md) | Alpha  | 12 December 2026 | Bedrock protocol to v2259 (1.26.70), terrain fix for clients newer than the server, and a compressed phar. |
 | [v2.3.0-ALPHA](2.3.0-ALPHA.md) | Alpha  | 7 December 2026 | Bedrock protocol to v2225 (1.26.60), experimental 0.14 client support, and block palette fixes for Customies. |

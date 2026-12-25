@@ -95,6 +95,20 @@ See [`docs/protocol-support.md`](docs/protocol-support.md) for what is supported
 
 ---
 
+## 🔑 Clients below 1.20.0
+
+These clients send no login that Xbox Live has verified, so a server with `xbox-auth=on` refuses them. Let the players sign in with a Microsoft code instead:
+
+```yaml
+xbox-code:
+  enabled: true
+  client-id: ""
+```
+
+See [`docs/xbox-code-login.md`](docs/xbox-code-login.md) for the setup and what the server receives.
+
+---
+
 ## 🏗️ Architecture Overview
 
 LittleBrother is built around a modular runtime translation architecture designed to scale across multiple Bedrock protocol versions.
@@ -150,7 +164,7 @@ The script automatically fetches data from GitHub, caches results locally, and s
 * [x] 🗺️ Runtime ID remapping system
 * [x] 🔄 Bidirectional protocol translation
 * [x] 🕹️ Experimental 0.14 client support
-* [ ] 🌍 Broader legacy protocol support
+* [x] 🌍 Broader legacy protocol support (0.15.0 to 1.27.0)
 * [ ] ⚙️ Improved gameplay synchronization across versions
 
 ---

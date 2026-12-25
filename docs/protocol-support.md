@@ -114,13 +114,21 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 
 Experimental protocols may not support all packets, gameplay systems, or runtime mappings. Issues such as desync, visual glitches, missing interactions, or packet incompatibilities may still occur.
 
+### Tried with the real game
+
+0.15.4, 1.16.100, 1.18.30, 1.19.50, 1.20.10, 1.21.20, 1.21.93 and 1.26.70 have joined with the real game. The other versions may have more problems, reports are welcome.
+
+### Blocks and items that are newer than the client
+
+The client does not know them. Such a block looks like another block, and such an item shows as "update!" and cannot be moved. Nothing is lost on the server.
+
 ### Clients below 1.20.0
 
 These versions do not send a login that Xbox Live has verified (tested with 1.16.100, 1.18.30 and 1.19.50). With `xbox-auth=on` they are refused, unless players may [sign in with a code](xbox-code-login.md).
 
 ### Clients below 1.16.100
 
-These versions were tested with a simulated client only (login, chunks, chat, commands, movement, breaking and placing blocks, dropping items, crafting, chests), not with the real game yet.
+Except for 0.15.4, these versions were tested with a simulated client only (login, chunks, chat, commands, movement, breaking and placing blocks, dropping items, crafting, chests), not with the real game yet.
 
 * **0.15 to 1.1 (81 to 113)**: the connection is not encrypted, so the server cannot prove that the owner of a login is the one who sends it. Do not open a public server with `xbox-auth=off` for them.
 * 0.15 and 0.16 only show the world up to y 127, 0.15 does not use the resource packs of the server.
