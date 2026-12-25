@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\v428\Serializer;
+
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\SerializerInterface;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\Support\StatelessForkable;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\ItemStack;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\ItemStackWrapper;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+
+class ItemStackWrapperSerializer implements SerializerInterface{
+	use StatelessForkable;
+
+	public function read(ByteBufferReader $in, CodecType $codec) : ItemStackWrapper{
+		return new ItemStackWrapper(0, $codec->read(ItemStack::class, $in));
+	}
+
+	public function write(ByteBufferWriter $out, mixed $data, CodecType $codec) : void{
+		assert($data instanceof ItemStackWrapper);
+
+		$codec->write(ItemStack::class, $out, $data->itemStack);
+	}
+}

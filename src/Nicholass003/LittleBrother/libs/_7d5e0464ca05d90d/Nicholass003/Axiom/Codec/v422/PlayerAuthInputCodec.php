@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\v422;
+
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\Codec;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\CodecHelper;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\CodecType;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Codec\Common\BitSet;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\PlayerAuthInputData;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\Vec2;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\Vec3;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Enum\InputMode;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Enum\PlayerAuthInputFlag;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Enum\PlayMode;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Packet\Packet;
+use Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Packet\PlayerAuthInputPacket;
+use pmmp\encoding\ByteBufferReader;
+use pmmp\encoding\ByteBufferWriter;
+use pmmp\encoding\LE;
+use pmmp\encoding\VarInt;
+
+class PlayerAuthInputCodec implements Codec{
+
+    public function decode(ByteBufferReader $in, CodecType $codec) : PlayerAuthInputPacket{
+        $pk = new PlayerAuthInputPacket();
+        $pitch = LE::readFloat($in);
+        $yaw = LE::readFloat($in);
+        $position = CodecHelper::readVec3($in);
+        $moveX = LE::readFloat($in);
+        $moveZ = LE::readFloat($in);
+        $headYaw = LE::readFloat($in);
+        $flags = new BitSet(PlayerAuthInputFlag::NUMBER_OF_FLAGS->value, [VarInt::readUnsignedLong($in), 0]);
+        $inputMode = InputMode::fromPacket(VarInt::readUnsignedInt($in));
+        $playMode = PlayMode::fromPacket(VarInt::readUnsignedInt($in));
+        $vrGazeDirection = $playMode === PlayMode::VR ? CodecHelper::readVec3($in) : null;
+        $tick = VarInt::readUnsignedLong($in);
+        $delta = CodecHelper::readVec3($in);
+        $pk->input = new PlayerAuthInputData(
+            $position,
+            $pitch,
+            $yaw,
+            $headYaw,
+            $moveX,
+            $moveZ,
+            $flags,
+            $inputMode,
+            $playMode,
+            0,
+            new Vec2($pitch, $yaw),
+            $tick,
+            $delta,
+            null,
+            null,
+            null,
+            null,
+            $moveX,
+            $moveZ,
+            new Vec3(0.0, 0.0, 0.0),
+            new Vec2($moveX, $moveZ),
+            $vrGazeDirection
+        );
+
+        return $pk;
+    }
+
+    public function encode(ByteBufferWriter $out, Packet $pk, CodecType $codec) : void{
+        assert($pk instanceof PlayerAuthInputPacket);
+        $d = $pk->input;
+        LE::writeFloat($out, $d->pitch);
+        LE::writeFloat($out, $d->yaw);
+        CodecHelper::writeVec3($out, $d->position);
+        LE::writeFloat($out, $d->moveVecX);
+        LE::writeFloat($out, $d->moveVecZ);
+        LE::writeFloat($out, $d->headYaw);
+        VarInt::writeUnsignedLong($out, $d->inputFlags->getParts()[0]);
+        VarInt::writeUnsignedInt($out, $d->inputMode->toPacket());
+        VarInt::writeUnsignedInt($out, $d->playMode->toPacket());
+        if($d->playMode === PlayMode::VR){
+            CodecHelper::writeVec3($out, $d->vrGazeDirection ?? new Vec3(0.0, 0.0, 0.0));
+        }
+        VarInt::writeUnsignedLong($out, $d->tick);
+        CodecHelper::writeVec3($out, $d->delta);
+    }
+}

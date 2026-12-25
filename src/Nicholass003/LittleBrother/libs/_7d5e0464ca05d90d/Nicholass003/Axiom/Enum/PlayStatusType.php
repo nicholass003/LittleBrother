@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Enum;
+
+enum PlayStatusType : int{
+    use PacketIntEnumTrait;
+
+    case LOGIN_SUCCESS = 0;
+    case LOGIN_FAILED_CLIENT = 1;
+    case LOGIN_FAILED_SERVER = 2;
+    case PLAYER_SPAWN = 3;
+    case LOGIN_FAILED_INVALID_TENANT = 4;
+    case LOGIN_FAILED_VANILLA_EDU = 5;
+    case LOGIN_FAILED_EDU_VANILLA = 6;
+    case LOGIN_FAILED_SERVER_FULL = 7;
+    case LOGIN_FAILED_EDITOR_VANILLA = 8;
+    case LOGIN_FAILED_VANILLA_EDITOR = 9;
+}

@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nicholass003\LittleBrother\libs\_7d5e0464ca05d90d\Nicholass003\Axiom\Data\Type\PackSetting;
+
+abstract class PackSetting{
+
+    public function __construct(
+        public readonly string $name
+    ){}
+}
