@@ -131,7 +131,7 @@ These versions do not send a login that Xbox Live has verified (tested with 1.16
 Except for 0.15.4, these versions were tested with a simulated client only (login, chunks, chat, commands, movement, breaking and placing blocks, dropping items, crafting, chests), not with the real game yet.
 
 * **0.15 to 1.1 (81 to 113)**: the connection is not encrypted, so the server cannot prove that the owner of a login is the one who sends it. Do not open a public server with `xbox-auth=off` for them.
-* 0.15 and 0.16 only show the world up to y 127. 0.15 does not use the resource packs of the server and does not play its sounds, like placing a block.
+* 0.15 and 0.16 only show the world up to y 127. 0.15 does not use the resource packs of the server, and only plays some of its sounds, like placing and breaking blocks.
 * Flower pots and item frames may look empty for 1.2 to 1.12.
 
 ---
