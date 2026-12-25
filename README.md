@@ -164,7 +164,7 @@ The script automatically fetches data from GitHub, caches results locally, and s
 * [x] 🗺️ Runtime ID remapping system
 * [x] 🔄 Bidirectional protocol translation
 * [x] 🕹️ Experimental 0.14 client support
-* [x] 🌍 Broader legacy protocol support (0.15.0 to 1.27.0)
+* [x] 🌍 Broader legacy protocol support (0.15.0 to 1.27.0 preview)
 * [ ] ⚙️ Improved gameplay synchronization across versions
 
 ---

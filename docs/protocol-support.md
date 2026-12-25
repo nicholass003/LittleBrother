@@ -23,7 +23,7 @@ The native protocol corresponds to the version used by the running PocketMine-MP
 
 | Protocol | Minecraft Version | Status                   |
 | -------- | ----------------- | ------------------------ |
-| 2272     | 1.27.0            | Experimental             |
+| 2272     | 1.27.0 (preview)  | Experimental             |
 | 2225     | 1.26.60           | Supported                |
 | 2193     | 1.26.50           | Supported                |
 | 2169     | 1.26.45           | Supported                |
